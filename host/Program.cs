@@ -104,7 +104,7 @@ internal static class Program
             FormBorderStyle = FormBorderStyle.None,
             StartPosition = FormStartPosition.CenterScreen,
             Size = new Size(360, 180),
-            BackColor = Color.FromArgb(20, 20, 21),
+            BackColor = Color.FromArgb(27, 33, 51),
             ShowInTaskbar = false,
             TopMost = true,
             Text = "BrawlEngine",
@@ -118,7 +118,7 @@ internal static class Program
         form.Controls.Add(new Label
         {
             Text = "Starting…",
-            ForeColor = Color.FromArgb(237, 237, 237),
+            ForeColor = Color.FromArgb(243, 245, 252),
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleCenter,
             Font = new Font("Segoe UI", 14f, FontStyle.Regular),
