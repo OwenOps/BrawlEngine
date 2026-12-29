@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import {
   PlayerProfile,
@@ -9,11 +10,13 @@ import {
 } from '../../core/ipc/contracts/stats.contracts';
 import { IPC_MESSAGE } from '../../core/ipc/ipc.constants';
 import { IpcService } from '../../core/ipc/ipc.service';
+import { IconComponent } from '../../core/ui/icon.component';
 import { regionName, tierKey, tierName } from './ranked-tiers';
 
 @Component({
   selector: 'app-stats-page',
   standalone: true,
+  imports: [DecimalPipe, IconComponent],
   templateUrl: './stats-page.component.html',
   styleUrl: './stats-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

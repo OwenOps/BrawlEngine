@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { CatalogItem } from '../ipc/contracts/catalog.contracts';
+import { IconComponent } from '../ui/icon.component';
 import { formatCount } from './format-count';
 
 @Component({
   selector: 'app-author-credit',
   standalone: true,
+  imports: [IconComponent],
   templateUrl: './author-credit.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

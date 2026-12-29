@@ -21,7 +21,7 @@
           [attr.aria-current]="activeTabId() === tab.id ? 'page' : null"
           (click)="selectTab(tab.id)"
         >
-          <span class="nav-icon">{{ tab.icon }}</span>
+          <app-icon class="nav-icon" [name]="tab.icon" />
           {{ tab.label }}
         </button>
       }
@@ -29,27 +29,27 @@
 
     <div class="sidebar-section">
       <p class="section-label">Game</p>
-      <div class="status-row" [attr.aria-label]="gameFound() ? 'Game folder found' : 'Game folder not found'">
+      <div class="status-row" [class.missing]="!gameFound()" [attr.aria-label]="gameFound() ? 'Game folder found' : 'Game folder not found'">
         <span class="status-dot" [class.ok]="gameFound()" [class.bad]="!gameFound()"></span>
         <p class="path" [title]="gamePath()">{{ gamePath() }}</p>
+        <button type="button" class="link" title="Change game folder" aria-label="Change game folder" (click)="chooseFolder()" [disabled]="shellBusy()">
+          {{ picking() ? 'Choosing…' : 'Change' }}
+        </button>
       </div>
-      <button type="button" class="link" (click)="chooseFolder()" [disabled]="shellBusy()">
-        {{ picking() ? 'Choosing…' : 'Change game folder' }}
-      </button>
       @if (runningMessage(); as warn) {
-        <p class="warn">⚠ {{ warn }}</p>
+        <p class="warn">{{ warn }}</p>
       }
     </div>
 
     <div class="sidebar-section">
       <p class="section-label">Audio</p>
-      <div class="status-row" [attr.aria-label]="hasMp3() ? 'Audio folder found' : 'Audio folder not found'">
+      <div class="status-row" [class.missing]="!hasMp3()" [attr.aria-label]="hasMp3() ? 'Audio folder found' : 'Audio folder not found'">
         <span class="status-dot" [class.ok]="hasMp3()" [class.bad]="!hasMp3()"></span>
         <p class="path" [title]="mp3Path()">{{ mp3Path() }}</p>
+        <button type="button" class="link" [title]="hasMp3() ? 'Change audio folder' : 'Set audio folder'" [attr.aria-label]="hasMp3() ? 'Change audio folder' : 'Set audio folder'" (click)="chooseMp3Folder()" [disabled]="shellBusy()">
+          {{ picking() ? 'Choosing…' : hasMp3() ? 'Change' : 'Set' }}
+        </button>
       </div>
-      <button type="button" class="link" (click)="chooseMp3Folder()" [disabled]="shellBusy()">
-        {{ picking() ? 'Choosing…' : hasMp3() ? 'Change audio folder' : 'Set audio folder' }}
-      </button>
     </div>
 
     <div class="sidebar-section disk">
@@ -72,24 +72,7 @@
           aria-label="Open mods folder"
           (click)="openDownloads()"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l1.8 1.8H18.5A2.5 2.5 0 0 1 21 9.3v7.2A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z"
-            />
-            <path
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M3 11h18"
-            />
-          </svg>
+          <app-icon name="folder-open" />
         </button>
         <button
           type="button"
@@ -99,24 +82,7 @@
           (click)="chooseDownloadsFolder()"
           [disabled]="shellBusy()"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M3 9V6.5A2.5 2.5 0 0 1 5.5 4H9l1.7 1.7h7.8A2.5 2.5 0 0 1 21 8.2V18.5A2.5 2.5 0 0 1 18.5 21h-13A2.5 2.5 0 0 1 3 18.5V16"
-            />
-            <path
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M3 13h9M9 16l3-3-3-3"
-            />
-          </svg>
+          <app-icon name="folder-input" />
         </button>
         @if (!downloadActivity.usingDefaultFolder()) {
           <button
@@ -127,24 +93,7 @@
             (click)="resetDownloadsFolder()"
             [disabled]="shellBusy()"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M4 11.5 12 5l8 6.5"
-              />
-              <path
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M6.5 10.8V19h4.2v-4.2h2.6V19h4.2v-8.2"
-              />
-            </svg>
+            <app-icon name="house" />
           </button>
         }
       </div>
@@ -189,15 +138,18 @@
 
     @if (hasLoadout()) {
       <div class="sidebar-section">
-        <p class="section-label">Loadout actions</p>
-        <button type="button" class="wide primary" (click)="reapply()" [disabled]="shellBusy()">
-          ↻ Reapply
+        <p class="section-label">Loadout</p>
+        <button type="button" class="wide" (click)="reapply()" [disabled]="shellBusy()">
+          <app-icon name="refresh-cw" />
+          Re-apply all
         </button>
-        <button type="button" class="wide safe" (click)="rankedSafe()" [disabled]="shellBusy()">
-          🛡 Ranked / safe
+        <button type="button" class="wide" (click)="rankedSafe()" [disabled]="shellBusy()">
+          <app-icon name="shield" />
+          Ranked / safe
         </button>
         <button type="button" class="wide danger" (click)="resetAll()" [disabled]="shellBusy()">
-          ⟲ Reset all
+          <app-icon name="rotate-ccw" />
+          Reset all
         </button>
       </div>
     }
@@ -213,21 +165,21 @@
           [disabled]="shellBusy()"
         />
         <button type="button" class="icon-btn" title="Save current loadout" aria-label="Save current loadout" (click)="saveConfig()" [disabled]="shellBusy()">
-          💾
+          <app-icon name="save" />
         </button>
       </div>
       @if (configs().length === 0) {
-        <p class="hint">No saved loadouts yet.</p>
+        <p class="hint">No saved loadouts yet</p>
       } @else {
         <ul>
           @for (config of configs(); track config.id) {
             <li>
               <span [title]="config.name">{{ config.name }}</span>
               <button type="button" class="icon-btn" title="Load" [attr.aria-label]="'Load ' + config.name" (click)="loadConfig(config.id)" [disabled]="shellBusy()">
-                ▶
+                <app-icon name="play" />
               </button>
               <button type="button" class="icon-btn danger" title="Delete" [attr.aria-label]="'Delete ' + config.name" (click)="deleteConfig(config.id)" [disabled]="shellBusy()">
-                ✕
+                <app-icon name="x" />
               </button>
             </li>
           }
@@ -289,15 +241,13 @@
         <p class="host-status">{{ hostStatus() }}</p>
       </div>
       <p class="credit">
-        Maps, sounds, and skins powered by
+        Mods from
         <button type="button" class="link" (click)="openGameBanana()">GameBanana</button>
       </p>
-      @if (madeBy(); as name) {
-        <p class="credit">Made by {{ name }}</p>
-      }
-      @if (appVersion(); as version) {
-        <p class="credit">v{{ version }}</p>
-      }
+      <p class="credit">
+        @if (madeBy(); as name) { Made by {{ name }} }
+        @if (appVersion(); as version) { · v{{ version }} }
+      </p>
       @if (update(); as next) {
         <p class="update-note">
           Update {{ next.latest }}
@@ -367,7 +317,7 @@
         </div>
       } @else {
         <p class="hint">
-          Restore vanilla map art, audio, and skins from backups, and clear the current loadout.
+          Puts the original maps, audio and skins back from backups and clears the current loadout.
         </p>
         <label class="check-row">
           <input
@@ -375,7 +325,7 @@
             [checked]="resetDeleteDownloads()"
             (change)="setResetDeleteDownloads($event)"
           />
-          Also delete all downloaded files (maps, audio, skins). Vanilla backups stay.
+          Also delete every downloaded mod. Backups stay
         </label>
         <div class="sheet-actions">
           <button type="button" class="danger" (click)="confirmResetAll()" [disabled]="shellBusy()">

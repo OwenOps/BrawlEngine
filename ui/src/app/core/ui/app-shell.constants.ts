@@ -10,7 +10,7 @@ export const GAMEBANANA_WAIT = 'GameBanana is slow. This can take a minute…';
 export const CATALOG_HINT_STORAGE_KEY = 'brawlengine.sawCatalogHint';
 export const CATALOG_HINT = {
   title: 'GameBanana is slow',
-  body: "Listing mods from the catalog can take a minute. That is GameBanana's API, not this app hanging. If that gets in the way, download the zip on the site, then Add zip here, or drop it into the mods folder (name the folder with the GameBanana id).",
+  body: "Listing mods can take a minute, because GameBanana answers slowly. To skip the wait, download a zip on the site, then use Add zip here. You can also drop it into the mods folder, in a folder named with its GameBanana id.",
 } as const;
 
 /** On disk / Applied / Liked read item.json — no catalog wait copy. */

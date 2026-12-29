@@ -1,11 +1,11 @@
 <header class="page-head">
-  <div>
+  <div class="head-row">
     <h1>Stats</h1>
-    <p class="hint">Search a player, pin profiles, or browse the ranked board.</p>
+    @if (!isSaved() && searched() && !loading() && !error() && !profile()) {
+      <p class="count">{{ shown().length }} players</p>
+    }
   </div>
-  @if (!isSaved() && searched() && !loading() && !error() && !profile()) {
-    <p class="count">{{ shown().length }} players</p>
-  }
+  <p class="hint">Look up a player, pin profiles or browse the ranked board</p>
 </header>
 
 <div class="catalog-tools">
@@ -40,7 +40,8 @@
       Board
     </button>
     @if (mine(); as me) {
-      <button type="button" class="chip mine-chip" (click)="openRecent(me)">★ {{ me.name }}</button>
+      <button type="button" class="chip mine-chip" (click)="openRecent(me)"><app-icon name="star" />
+        {{ me.name }}</button>
     }
   </div>
 
@@ -112,9 +113,9 @@
 
 @if (recents().length > 0 && !hasOpened) {
   <div class="recents">
-    <span class="filter-label">Recents</span>
+    <span class="filter-label">Recent</span>
     @for (row of recents(); track row.id) {
-      <button type="button" class="chip" (click)="openRecent(row)">{{ row.name }}</button>
+      <button type="button" class="chip" [title]="'#' + row.id" (click)="openRecent(row)">{{ row.name }}</button>
     }
   </div>
 }
@@ -165,11 +166,11 @@
         </p>
       </div>
       <p class="lifetime">
-        {{ card.games ?? 0 }} games
+        {{ card.games ?? 0 | number }} games
         @if (playTime(card.playSeconds); as hours) {
           <span class="hint"> · {{ hours }}</span>
         }
-        <span class="hint"> · {{ winrate(card.wins, card.games) }} winrate</span>
+        <span class="hint"> · {{ winrate(card.wins, card.games) }} won</span>
       </p>
     </header>
 
@@ -192,13 +193,13 @@
                 </span>
               }
               @if (row.rank != null) {
-                <span>#{{ row.rank }}</span>
+                <span>#{{ row.rank | number }}</span>
               }
               @if (row.peakRating != null) {
                 <span>peak {{ row.peakRating }}</span>
               }
               @if (row.wins != null) {
-                <span>{{ row.wins }}–{{ row.losses ?? 0 }} · {{ winrate(row.wins, row.losses, true) }}</span>
+                <span>{{ row.wins | number }}–{{ row.losses ?? 0 | number }} · {{ winrate(row.wins, row.losses, true) }}</span>
               }
             </p>
             @if (withNames(row.teammates); as duo) {
@@ -214,12 +215,9 @@
       @for (legend of card.legends; track legend.id) {
         <li>
           <span>{{ legend.name }}</span>
-          <span class="hint">
-            {{ legend.games }} games · {{ winrate(legend.wins, legend.games) }}
-            @if (legend.level != null) {
-              <span> · lv {{ legend.level }}</span>
-            }
-          </span>
+          <span class="hint">{{ legend.games | number }} games</span>
+          <span class="hint">{{ winrate(legend.wins, legend.games) }} won</span>
+          <span class="hint">@if (legend.level != null) { level {{ legend.level }} }</span>
         </li>
       } @empty {
         <li><span class="hint">None yet</span></li>
@@ -248,7 +246,7 @@
               (click)="toggleMine($event, row.id, row.name)"
               (keydown)="$event.stopPropagation()"
             >
-              {{ isMine(row.id) ? '★' : '☆' }}
+              <app-icon name="star" />
             </button>
             <button
               type="button"
@@ -258,7 +256,7 @@
               (click)="togglePin($event, row.id, row.name)"
               (keydown)="$event.stopPropagation()"
             >
-              ♥
+              <app-icon name="heart" />
             </button>
           </span>
         </div>
@@ -268,7 +266,7 @@
   </div>
   @if (pins().length === 0) {
     <div class="empty-state">
-      <p class="hint">Tap the heart on a board card. Those players show up here next time.</p>
+      <p class="hint">No pinned players yet. Open Board and press the heart on a card.</p>
     </div>
   }
   } @else if (shown().length > 0) {
@@ -293,7 +291,7 @@
               (click)="toggleMine($event, match.id, match.name)"
               (keydown)="$event.stopPropagation()"
             >
-              {{ isMine(match.id) ? '★' : '☆' }}
+              <app-icon name="star" />
             </button>
             <button
               type="button"
@@ -304,7 +302,7 @@
               (click)="togglePin($event, match.id, match.name)"
               (keydown)="$event.stopPropagation()"
             >
-              {{ isPinned(match.id) ? '♥' : '♡' }}
+              <app-icon name="heart" />
             </button>
           </span>
         </div>
@@ -323,10 +321,10 @@
             </span>
           }
           @if (match.rank != null) {
-            <span>#{{ match.rank }}</span>
+            <span>#{{ match.rank | number }}</span>
           }
           @if (match.wins != null) {
-            <span>{{ winrate(match.wins, match.losses, true) }} WR</span>
+            <span>{{ winrate(match.wins, match.losses, true) }} won</span>
           }
         </p>
         @if (withNames(match.teammates); as duo) {
@@ -338,7 +336,7 @@
   @if (totalPages() > 1) {
     <nav class="pager" aria-label="Player list pagination">
       <button type="button" (click)="goToPage(page() - 1)" [disabled]="loading() || page() <= 1">
-        ‹ Prev
+        Prev
       </button>
       <label class="pager-jump">
         Page
@@ -353,10 +351,10 @@
           (change)="jumpToPage($event)"
           (keydown.enter)="jumpToPage($event)"
         />
-        of {{ totalPages() }}
+        of {{ totalPages() | number }}
       </label>
       <button type="button" (click)="goToPage(page() + 1)" [disabled]="loading() || page() >= totalPages()">
-        Next ›
+        Next
       </button>
     </nav>
   }

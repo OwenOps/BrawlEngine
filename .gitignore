@@ -3,6 +3,12 @@
 .cursorignore
 AGENTS.md
 
+# Claude Code configs (not part of the project)
+.claude/
+.mcp.json
+skills-lock.json
+rules.zip
+
 # Project
 RoadMaps/
 

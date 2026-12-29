@@ -1,23 +1,23 @@
 <header class="page-head">
-  <div>
+  <div class="head-row">
     <h1>Skins</h1>
-    <p class="hint">
-      GameBanana Legend Skins. Apply uses Java on this PC and the JPEXS library (downloaded automatically).
-      Cards show Default skin or Needs … only when the GameBanana page says which cosmetic it replaces.
-    </p>
+    @if (isLibrary()) {
+      <p class="count">{{ shownItems().length }} {{ libraryStatusLabel(libraryFilter()) }}</p>
+    } @else if (totalCount() > 0) {
+      <p class="count">{{ totalCount() | number }} skins</p>
+    }
     <div class="head-actions">
-      <button type="button" class="link" (click)="openDownloadsFolder()">
+      <button type="button" (click)="openDownloadsFolder()">
         Open Skins folder
       </button>
-      <button type="button" class="link" (click)="openAddZip()" [disabled]="isBusy()">
+      <button type="button" (click)="openAddZip()" [disabled]="isBusy()">
         Add zip…
       </button>
-      <button type="button" class="link" (click)="openAddUrl()" [disabled]="isBusy()">
+      <button type="button" (click)="openAddUrl()" [disabled]="isBusy()">
         Add from URL…
       </button>
       <button
         type="button"
-        class="link"
         (click)="openApplySelected()"
         [disabled]="diskCount() === 0 || isBusy()"
       >
@@ -25,11 +25,10 @@
       </button>
     </div>
   </div>
-  @if (isLibrary()) {
-    <p class="count">{{ shownItems().length }} {{ libraryStatusLabel(libraryFilter()) }}</p>
-  } @else if (totalCount() > 0) {
-    <p class="count">{{ totalCount() }} skins</p>
-  }
+  <p class="hint">
+    Legend skins from GameBanana. Applying uses Java on this PC and the JPEXS library, which downloads by itself.
+    A card says Needs … when the skin replaces one you must own.
+  </p>
 </header>
 
 @if (toolsLoading()) {
@@ -41,10 +40,10 @@
   @if (tools(); as toolsStatus) {
     @if (!toolsStatus.ready) {
       <div class="tools-banner" role="status">
-        <p class="tools-banner-title">Java is needed to Apply skins</p>
+        <p class="tools-banner-title">Skins need Java</p>
         <p class="hint">
-          Maps and audio still work. Install a JRE (11 or newer), or point to java.exe.
-          ffdec_lib.jar downloads by itself after Java is found.
+          Maps and audio still work without it. Install a JRE (11 or newer), or choose java.exe.
+          The rest downloads by itself.
         </p>
         @if (toolsStatus.error; as detail) {
           <p class="hint">{{ detail }}</p>
@@ -119,7 +118,8 @@
         [attr.aria-label]="'Clear author filter ' + author.name"
         (click)="clearAuthor()"
       >
-        By {{ author.name }} ×
+        By {{ author.name }}
+        <app-icon name="x" />
       </button>
     }
   </div>
@@ -148,15 +148,15 @@
 } @else if (!loading() && shownItems().length === 0 && !error()) {
   <div class="empty-state">
     @if (libraryFilter() === 'disk') {
-      <p class="hint">Nothing on disk yet. Download from the catalog, or drop a zip into a folder named with the GameBanana id, or Add from disk.</p>
+      <p class="hint">Nothing on disk yet. Open All to download from GameBanana, or use Add zip above.</p>
     } @else if (libraryFilter() === 'applied') {
-      <p class="hint">No skins in the current loadout.</p>
+      <p class="hint">No skins in the current loadout</p>
     } @else if (libraryFilter() === 'notApplied') {
-      <p class="hint">Every skin on disk is already applied.</p>
+      <p class="hint">Every skin on disk is already applied</p>
     } @else if (libraryFilter() === 'liked') {
       <p class="hint">No liked skins yet. Heart a card to save it here.</p>
     } @else {
-      <p class="hint">No skins found.</p>
+      <p class="hint">No skins found</p>
     }
   </div>
 }
@@ -170,7 +170,7 @@
   }
   <div class="grid" [class.is-loading]="catalogBusy()">
   @for (item of shownItems(); track item.id) {
-    <article class="card" [class.is-downloading]="isDownloading(item.id) || applyActivity.isActive('skins', item.id)">
+    <article class="card" [class.is-applied]="isActive(item.id)" [class.is-downloading]="isDownloading(item.id) || applyActivity.isActive('skins', item.id)">
       <div class="thumb" [class.is-nsfw-blur]="item.nsfw && !nsfw.show()">
         @if (item.thumbnailUrl) {
           <img
@@ -180,13 +180,11 @@
             decoding="async"
           />
         } @else {
-          <div class="thumb-fallback">{{ initial(item.name) }}</div>
+          <div class="thumb-fallback"><app-icon name="swords" /></div>
         }
         <div class="badge-row">
           @if (isActive(item.id)) {
-            <span class="badge">Active</span>
-          }           @else if (isDownloaded(item.id)) {
-            <span class="badge downloaded">Downloaded</span>
+            <span class="badge">Applied</span>
           }
           @if (isNew(item.id)) {
             <span class="badge new">New</span>
@@ -198,31 +196,6 @@
             <span class="badge crash" [title]="crashNote(item.id) ?? 'Crashes'">Crashes</span>
           }
         </div>
-        <button
-          type="button"
-          class="thumb-like"
-          [class.is-liked]="isLiked(item.id)"
-          [attr.aria-pressed]="isLiked(item.id)"
-          [attr.aria-label]="isLiked(item.id) ? 'Unlike ' + item.name : 'Like ' + item.name"
-          [title]="isLiked(item.id) ? 'Unlike' : 'Like'"
-          (click)="toggleLike(item, $event)"
-        >
-          {{ isLiked(item.id) ? '♥' : '♡' }}
-        </button>
-        <button
-          type="button"
-          class="thumb-crash"
-          [class.is-crash]="isCrashTagged(item.id)"
-          [attr.aria-pressed]="isCrashTagged(item.id)"
-          [attr.aria-label]="isCrashTagged(item.id) ? 'Clear crashes tag on ' + item.name : 'Mark ' + item.name + ' as crashes'"
-          [title]="isCrashTagged(item.id) ? (crashNote(item.id) ?? 'Clear crashes tag') : 'Mark as crashes'"
-          (click)="toggleCrash(item, $event)"
-        >
-          ⚠
-        </button>
-        <button type="button" class="thumb-info" title="Info" [attr.aria-label]="'Info for ' + item.name" (click)="openInfo(item)">
-          ℹ
-        </button>
         @if (applyActivity.isActive('skins', item.id) || applyingId() === item.id || resettingId() === item.id) {
           <div class="thumb-work" role="status">
             <span class="catalog-loader-spin" aria-hidden="true"></span>
@@ -276,7 +249,7 @@
             <button type="button" (click)="cancelDownload(item)">Cancel</button>
           } @else if (!isDownloaded(item.id)) {
             <button type="button" class="primary wide" (click)="download(item)">
-              ⬇ Download
+              Download
             </button>
           } @else {
             <button type="button" class="primary wide" (click)="apply(item)" [disabled]="isBusy()">
@@ -284,8 +257,8 @@
                 applyingId() === item.id
                   ? applyActivity.labelFor('skins', item.id)
                   : isActive(item.id)
-                    ? '↻ Re-apply'
-                    : '✓ Apply'
+                    ? 'Re-apply'
+                    : 'Apply'
               }}
             </button>
             <div class="actions-row">
@@ -299,7 +272,9 @@
                   {{ resettingId() === item.id ? applyActivity.labelFor('skins', item.id, 'reset') : 'Reset' }}
                 </button>
               }
-              <button type="button" (click)="openFolder(item)">Open folder</button>
+              <button type="button" class="icon-btn" title="Open folder" aria-label="Open folder" (click)="openFolder(item)">
+                <app-icon name="folder-open" />
+              </button>
               <button
                 type="button"
                 class="icon-btn danger"
@@ -308,14 +283,43 @@
                 (click)="deleteDownload(item)"
                 [disabled]="isBusy()"
               >
-                {{ deletingId() === item.id ? '…' : '🗑' }}
+                @if (deletingId() === item.id) { … } @else { <app-icon name="trash-2" /> }
               </button>
             </div>
           }
         </div>
-        @if (diskSize(item.id); as size) {
-          <p class="note">On disk · {{ size }}</p>
-        }
+        <div class="card-foot">
+          @if (diskSize(item.id); as size) {
+            <p class="note">On disk · {{ size }}</p>
+          }
+          <div class="card-tools">
+            <button
+              type="button"
+              class="icon-btn like"
+              [class.is-liked]="isLiked(item.id)"
+              [attr.aria-pressed]="isLiked(item.id)"
+              [attr.aria-label]="isLiked(item.id) ? 'Unlike ' + item.name : 'Like ' + item.name"
+              [title]="isLiked(item.id) ? 'Unlike' : 'Like'"
+              (click)="toggleLike(item, $event)"
+            >
+              <app-icon name="heart" />
+            </button>
+            <button
+              type="button"
+              class="icon-btn crash"
+              [class.is-crash]="isCrashTagged(item.id)"
+              [attr.aria-pressed]="isCrashTagged(item.id)"
+              [attr.aria-label]="isCrashTagged(item.id) ? 'Clear crashes tag on ' + item.name : 'Mark ' + item.name + ' as crashes'"
+              [title]="isCrashTagged(item.id) ? (crashNote(item.id) ?? 'Clear crashes tag') : 'Mark as crashes'"
+              (click)="toggleCrash(item, $event)"
+            >
+              <app-icon name="triangle-alert" />
+            </button>
+            <button type="button" class="icon-btn" title="Info" [attr.aria-label]="'Info for ' + item.name" (click)="openInfo(item)">
+              <app-icon name="info" />
+            </button>
+          </div>
+        </div>
         @if (cardNote()[item.id]; as note) {
           <p class="note status">{{ note }}</p>
         }
@@ -328,7 +332,7 @@
 @if (!isLibrary() && totalPages() > 1) {
   <nav class="pager" aria-label="Skins catalog pagination">
     <button type="button" (click)="goToPage(page() - 1)" [disabled]="loading() || page() <= 1">
-      ‹ Prev
+      Prev
     </button>
     <label class="pager-jump">
       Page
@@ -343,10 +347,10 @@
         (change)="jumpToPage($event)"
         (keydown.enter)="jumpToPage($event)"
       />
-      of {{ totalPages() }}
+      of {{ totalPages() | number }}
     </label>
     <button type="button" (click)="goToPage(page() + 1)" [disabled]="loading() || page() >= totalPages()">
-      Next ›
+      Next
     </button>
   </nav>
 }
@@ -377,7 +381,7 @@
       }
       <app-author-credit [item]="item" (profile)="openProfile($event)" (more)="moreFromAuthor($event)" />
       <p class="hint">
-        Download the zip here, then Apply. Reset restores vanilla SWFs and reapplies your other skins.
+        Reset puts the original files back, then reapplies your other skins.
       </p>
       <div class="sheet-actions">
         <button type="button" class="primary" (click)="openProfile(item.profileUrl)">

@@ -9,14 +9,13 @@
     >
       <h2 id="apply-selected-title">{{ heading() }}</h2>
       <p class="hint">
-        Check the packs on disk to Apply. Crash-tagged rows start unchecked.
-        If Brawlhalla is open, Apply waits until it closes.
+        Mods tagged Crashes start unchecked. If Brawlhalla is open, Apply waits until it closes.
       </p>
       @if (runningMessage(); as warn) {
         <p class="warn">{{ warn }}</p>
       }
       @if (rows().length === 0) {
-        <p class="hint">Nothing on disk yet.</p>
+        <p class="hint">Nothing on disk yet</p>
       } @else {
         <ul class="apply-selected-list">
           @for (row of rows(); track row.id) {

@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -39,13 +40,14 @@ import { LoadoutService } from '../../core/loadout/loadout.service';
 import { LikesService } from '../../core/likes/likes.service';
 import { CrashesService } from '../../core/crashes/crashes.service';
 import { GAMEBANANA_WAIT, JAVA_DOWNLOAD_URL, LIBRARY_WAIT } from '../../core/ui/app-shell.constants';
+import { IconComponent } from '../../core/ui/icon.component';
 import { NoticeService } from '../../core/ui/notice.service';
 import { SKIN_LEGENDS } from './skin-legends';
 
 @Component({
   selector: 'app-skins-page',
   standalone: true,
-  imports: [ThumbSrcPipe, ApplySelectedDialogComponent, AddModDialogComponent, AuthorCreditComponent],
+  imports: [DecimalPipe, IconComponent, ThumbSrcPipe, ApplySelectedDialogComponent, AddModDialogComponent, AuthorCreditComponent],
   templateUrl: './skins-page.component.html',
   styleUrl: './skins-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -241,7 +243,9 @@ export class SkinsPageComponent implements OnDestroy {
       return null;
     }
 
-    return target === 'Default' ? 'Default skin' : 'Needs ' + target;
+    // Mod pages often paste the wiki link next to the skin name.
+    const name = target.replace(/\s*\(https?:[^)]*\)/g, '');
+    return target === 'Default' ? 'Default skin' : 'Needs ' + name;
   }
 
   canSearchSkinTarget(item: CatalogItem): boolean {
@@ -283,10 +287,6 @@ export class SkinsPageComponent implements OnDestroy {
       }),
     );
     this.targetsBusy.set(false);
-  }
-
-  initial(name: string): string {
-    return name.trim().charAt(0).toUpperCase() || '?';
   }
 
   onQueryInput(event: Event): void {

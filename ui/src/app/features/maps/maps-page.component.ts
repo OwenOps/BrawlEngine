@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -38,12 +39,13 @@ import { LoadoutService } from '../../core/loadout/loadout.service';
 import { LikesService } from '../../core/likes/likes.service';
 import { CrashesService } from '../../core/crashes/crashes.service';
 import { GAMEBANANA_WAIT, LIBRARY_WAIT } from '../../core/ui/app-shell.constants';
+import { IconComponent } from '../../core/ui/icon.component';
 import { NoticeService } from '../../core/ui/notice.service';
 
 @Component({
   selector: 'app-maps-page',
   standalone: true,
-  imports: [ThumbSrcPipe, ApplySelectedDialogComponent, AddModDialogComponent, AuthorCreditComponent],
+  imports: [DecimalPipe, IconComponent, ThumbSrcPipe, ApplySelectedDialogComponent, AddModDialogComponent, AuthorCreditComponent],
   templateUrl: './maps-page.component.html',
   styleUrl: './maps-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -218,7 +220,7 @@ export class MapsPageComponent implements OnDestroy {
     if (count === undefined || count === null) {
       return null;
     }
-    return count > 1 ? `Pack · ${count} maps` : 'Single map';
+    return count > 1 ? `${count} maps` : 'Single map';
   }
 
   diskSize(modId: number): string | null {
@@ -227,10 +229,6 @@ export class MapsPageComponent implements OnDestroy {
       return null;
     }
     return formatBytes(bytes);
-  }
-
-  initial(name: string): string {
-    return name.trim().charAt(0).toUpperCase() || '?';
   }
 
   onQueryInput(event: Event): void {

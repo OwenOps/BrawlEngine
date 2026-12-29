@@ -46,10 +46,10 @@
 @if (item().likeCount || item().downloadCount) {
   <p class="card-stats">
     @if (item().likeCount) {
-      <span title="GameBanana likes">♥ {{ formatCount(item().likeCount) }}</span>
+      <span title="GameBanana likes"><app-icon name="heart" />{{ formatCount(item().likeCount) }}</span>
     }
     @if (item().downloadCount) {
-      <span title="GameBanana downloads">⬇ {{ formatCount(item().downloadCount) }}</span>
+      <span title="GameBanana downloads"><app-icon name="download" />{{ formatCount(item().downloadCount) }}</span>
     }
   </p>
 }

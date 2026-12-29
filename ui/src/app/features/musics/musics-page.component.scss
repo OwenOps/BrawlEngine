@@ -1,26 +1,26 @@
 :host {
   display: block;
-  padding-bottom: 1.5rem;
+  padding-bottom: 0;
 }
 
 .custom {
-  margin: 0 0 1.1rem;
-  padding: 0.85rem 1rem;
-  background: var(--bg-panel);
+  margin: 0 0 1rem;
+  padding: 1rem;
+  background: transparent;
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
 
 .custom h2 {
-  margin: 0 0 0.3rem;
-  font-size: 0.85rem;
+  margin: 0 0 0.25rem;
+  font-size: 0.8125rem;
 }
 
 .custom-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.5rem;
   margin-top: 0.5rem;
 }
 
@@ -30,25 +30,25 @@
 }
 
 .sound-main .progress-line {
-  margin-top: 0.35rem;
+  margin-top: 0.25rem;
   max-width: 18rem;
 }
 
 .slot-tag {
   margin: 0.25rem 0 0;
-  font-size: 0.72rem;
-  color: var(--accent);
+  font-size: 0.75rem;
+  color: var(--text-2);
 }
 
 .steps {
-  margin: 0.4rem 0 0.75rem;
-  padding-left: 1.2rem;
-  font-size: 0.8rem;
+  margin: 0.5rem 0 0.75rem;
+  padding-left: 1.25rem;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 
 .steps li {
-  margin: 0.2rem 0;
+  margin: 0.25rem 0;
 }
 
 .steps code {
@@ -56,19 +56,19 @@
 }
 
 .changed {
-  margin-top: 0.85rem;
+  margin-top: 0.75rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--border);
 }
 
 .changed h3 {
   margin: 0 0 0.25rem;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 
 .changed-list,
 .changed-other {
-  margin: 0.4rem 0 0;
+  margin: 0.5rem 0 0;
   padding: 0;
   list-style: none;
 }
@@ -79,7 +79,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.4rem 0;
+  padding: 0.5rem 0;
   border-bottom: 1px solid var(--border);
 }
 
@@ -89,7 +89,7 @@
 
 .changed-list strong {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
 }
 
 .changed-list span {
@@ -106,14 +106,14 @@
 }
 
 .changed-other li {
-  padding: 0.15rem 0;
+  padding: 0.125rem 0;
   word-break: break-all;
 }
 
 @media (max-height: 600px) {
   .custom {
-    margin-bottom: 0.7rem;
-    padding: 0.65rem 0.8rem;
+    margin-bottom: 0.75rem;
+    padding: 0.75rem 0.75rem;
   }
 
   .steps {

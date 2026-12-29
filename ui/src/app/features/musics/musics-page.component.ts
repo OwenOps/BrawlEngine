@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -40,6 +41,7 @@ import { LoadoutService } from '../../core/loadout/loadout.service';
 import { LikesService } from '../../core/likes/likes.service';
 import { CrashesService } from '../../core/crashes/crashes.service';
 import { GAMEBANANA_WAIT, LIBRARY_WAIT } from '../../core/ui/app-shell.constants';
+import { IconComponent } from '../../core/ui/icon.component';
 import { NoticeService } from '../../core/ui/notice.service';
 import {
   MUSIC_SLOTS,
@@ -51,7 +53,7 @@ import { SOUND_CATEGORIES } from './sound-categories';
 @Component({
   selector: 'app-musics-page',
   standalone: true,
-  imports: [ThumbSrcPipe, ApplySelectedDialogComponent, AddModDialogComponent, AuthorCreditComponent],
+  imports: [DecimalPipe, IconComponent, ThumbSrcPipe, ApplySelectedDialogComponent, AddModDialogComponent, AuthorCreditComponent],
   templateUrl: './musics-page.component.html',
   styleUrl: './musics-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -260,10 +262,6 @@ export class MusicsPageComponent implements OnDestroy {
   downloadLabel(id: number): string {
     const percent = this.downloadActivity.percentFor('sounds', id);
     return percent === null ? 'Downloading…' : `Downloading ${percent}%…`;
-  }
-
-  initial(name: string): string {
-    return name.trim().charAt(0).toUpperCase() || '?';
   }
 
   diskSize(id: number): string | null {
