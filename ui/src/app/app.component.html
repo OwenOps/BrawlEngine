@@ -27,135 +27,65 @@
       }
     </nav>
 
-    <div class="sidebar-section">
-      <p class="section-label">Game</p>
-      <div class="status-row" [class.missing]="!gameFound()" [attr.aria-label]="gameFound() ? 'Game folder found' : 'Game folder not found'">
-        <span class="status-dot" [class.ok]="gameFound()" [class.bad]="!gameFound()"></span>
-        <p class="path" [title]="gamePath()">{{ gamePath() }}</p>
-        <button type="button" class="link" title="Change game folder" aria-label="Change game folder" (click)="chooseFolder()" [disabled]="shellBusy()">
-          {{ picking() ? 'Choosing…' : 'Change' }}
-        </button>
-      </div>
-      @if (runningMessage(); as warn) {
-        <p class="warn">{{ warn }}</p>
-      }
-    </div>
+    @if (runningMessage(); as warn) {
+      <p class="warn">{{ warn }}</p>
+    }
 
-    <div class="sidebar-section">
-      <p class="section-label">Audio</p>
-      <div class="status-row" [class.missing]="!hasMp3()" [attr.aria-label]="hasMp3() ? 'Audio folder found' : 'Audio folder not found'">
-        <span class="status-dot" [class.ok]="hasMp3()" [class.bad]="!hasMp3()"></span>
-        <p class="path" [title]="mp3Path()">{{ mp3Path() }}</p>
-        <button type="button" class="link" [title]="hasMp3() ? 'Change audio folder' : 'Set audio folder'" [attr.aria-label]="hasMp3() ? 'Change audio folder' : 'Set audio folder'" (click)="chooseMp3Folder()" [disabled]="shellBusy()">
-          {{ picking() ? 'Choosing…' : hasMp3() ? 'Change' : 'Set' }}
-        </button>
-      </div>
-    </div>
-
-    <div class="sidebar-section disk">
-      <p class="section-label">Mods</p>
-      <div class="status-row" [attr.aria-label]="downloadActivity.folder() ? 'Mods folder found' : 'Mods folder not found'">
-        <span
-          class="status-dot"
-          [class.ok]="!!downloadActivity.folder()"
-          [class.bad]="!downloadActivity.folder()"
-        ></span>
-        <p class="path" [title]="downloadActivity.folder()">
-          {{ downloadActivity.folder() || 'Looking for mods folder…' }}
-        </p>
-      </div>
-      <div class="disk-actions">
-        <button
-          type="button"
-          class="disk-icon"
-          title="Open mods folder"
-          aria-label="Open mods folder"
-          (click)="openDownloads()"
-        >
-          <app-icon name="folder-open" />
-        </button>
-        <button
-          type="button"
-          class="disk-icon"
-          [title]="picking() ? 'Choosing…' : 'Change mods folder'"
-          [attr.aria-label]="picking() ? 'Choosing…' : 'Change mods folder'"
-          (click)="chooseDownloadsFolder()"
-          [disabled]="shellBusy()"
-        >
-          <app-icon name="folder-input" />
-        </button>
-        @if (!downloadActivity.usingDefaultFolder()) {
-          <button
-            type="button"
-            class="disk-icon"
-            title="Use default folder"
-            aria-label="Use default folder"
-            (click)="resetDownloadsFolder()"
-            [disabled]="shellBusy()"
-          >
-            <app-icon name="house" />
-          </button>
+    @if (hasSidebarActivity()) {
+      <div class="activity" role="status">
+        @for (item of downloadActivity.active(); track item.kind + ':dl:' + item.id) {
+          <div class="activity-row">
+            <p class="activity-name" [title]="item.fileName">Downloading {{ item.fileName }}</p>
+            <div class="progress-line">
+              <div class="progress-bar" [class.indeterminate]="item.totalBytes <= 0">
+                <div
+                  class="progress-bar-fill"
+                  [style.width.%]="item.totalBytes > 0 ? (item.bytesDownloaded / item.totalBytes) * 100 : 100"
+                ></div>
+              </div>
+              <span class="progress-pct">{{ downloadActivity.percentLabel(item.kind, item.id) }}</span>
+            </div>
+          </div>
+        }
+        @for (item of applyActivity.active(); track item.kind + ':' + item.action + ':' + item.id) {
+          <div class="activity-row">
+            <p class="activity-name" [title]="applyActivity.labelFor(item.kind, item.id, item.action)">
+              {{ applyActivity.labelFor(item.kind, item.id, item.action) }}
+            </p>
+            <div class="progress-line">
+              <div class="progress-bar" [class.indeterminate]="applyActivity.percentFor(item.kind, item.id) === null">
+                <div
+                  class="progress-bar-fill"
+                  [style.width.%]="applyActivity.percentFor(item.kind, item.id) ?? 100"
+                ></div>
+              </div>
+              <span class="progress-pct">{{ applyActivity.percentLabel(item.kind, item.id) }}</span>
+            </div>
+          </div>
         }
       </div>
-      <p class="path" title="Maps, audio, and skins in the mods folder">
-        {{ downloadActivity.summaryLabel() }}
-      </p>
-      @if (hasSidebarActivity()) {
-        <div class="activity" role="status">
-          @for (item of downloadActivity.active(); track item.kind + ':dl:' + item.id) {
-            <div class="activity-row">
-              <p class="activity-name" [title]="item.fileName">Downloading · {{ item.fileName }}</p>
-              <div class="progress-line">
-                <div class="progress-bar" [class.indeterminate]="item.totalBytes <= 0">
-                  <div
-                    class="progress-bar-fill"
-                    [style.width.%]="item.totalBytes > 0 ? (item.bytesDownloaded / item.totalBytes) * 100 : 100"
-                  ></div>
-                </div>
-                <span class="progress-pct">{{ downloadActivity.percentLabel(item.kind, item.id) }}</span>
-              </div>
-            </div>
-          }
-          @for (item of applyActivity.active(); track item.kind + ':' + item.action + ':' + item.id) {
-            <div class="activity-row">
-              <p class="activity-name" [title]="applyActivity.labelFor(item.kind, item.id, item.action)">
-                {{ applyActivity.labelFor(item.kind, item.id, item.action) }}
-              </p>
-              <div class="progress-line">
-                <div class="progress-bar" [class.indeterminate]="applyActivity.percentFor(item.kind, item.id) === null">
-                  <div
-                    class="progress-bar-fill"
-                    [style.width.%]="applyActivity.percentFor(item.kind, item.id) ?? 100"
-                  ></div>
-                </div>
-                <span class="progress-pct">{{ applyActivity.percentLabel(item.kind, item.id) }}</span>
-              </div>
-            </div>
-          }
-        </div>
-      }
-    </div>
+    }
 
     @if (hasLoadout()) {
       <div class="sidebar-section">
-        <p class="section-label">Loadout</p>
-        <button type="button" class="wide" (click)="reapply()" [disabled]="shellBusy()">
+        <h2>Loadout</h2>
+        <button type="button" class="loadout-btn tint apply-all" (click)="reapply()" [disabled]="shellBusy()">
           <app-icon name="refresh-cw" />
-          Re-apply all
+          <span>Re-apply all<small>After a game update</small></span>
         </button>
-        <button type="button" class="wide" (click)="rankedSafe()" [disabled]="shellBusy()">
+        <button type="button" class="loadout-btn tint ranked" (click)="rankedSafe()" [disabled]="shellBusy()">
           <app-icon name="shield" />
-          Ranked / safe
+          <span>Ranked / safe<small>Removes maps and skins</small></span>
         </button>
-        <button type="button" class="wide danger" (click)="resetAll()" [disabled]="shellBusy()">
+        <button type="button" class="loadout-btn danger" (click)="resetAll()" [disabled]="shellBusy()">
           <app-icon name="rotate-ccw" />
-          Reset all
+          <span>Reset all<small>Back to the original game</small></span>
         </button>
       </div>
     }
 
     <div class="sidebar-section configs">
-      <p class="section-label">Saved loadouts</p>
+      <h2>Saved loadouts</h2>
       <div class="save-row">
         <input
           type="text"
@@ -192,7 +122,52 @@
     }
 
     <div class="sidebar-section">
-      <p class="section-label">Appearance</p>
+      <h2>Folders</h2>
+      <div class="folder" [class.missing]="!gameFound()">
+        <div class="folder-head">
+          <span class="status-dot" [class.ok]="gameFound()" [class.bad]="!gameFound()"></span>
+          <span class="folder-name">Game</span>
+          <button type="button" class="link" title="Change game folder" aria-label="Change game folder" (click)="chooseFolder()" [disabled]="shellBusy()">
+            {{ picking() ? 'Choosing…' : 'Change' }}
+          </button>
+        </div>
+        <p class="path" [title]="gamePath()"><bdi>{{ gamePath() }}</bdi></p>
+      </div>
+      <div class="folder" [class.missing]="!hasMp3()">
+        <div class="folder-head">
+          <span class="status-dot" [class.ok]="hasMp3()" [class.bad]="!hasMp3()"></span>
+          <span class="folder-name">Audio</span>
+          <button type="button" class="link" [title]="hasMp3() ? 'Change audio folder' : 'Set audio folder'" [attr.aria-label]="hasMp3() ? 'Change audio folder' : 'Set audio folder'" (click)="chooseMp3Folder()" [disabled]="shellBusy()">
+            {{ picking() ? 'Choosing…' : hasMp3() ? 'Change' : 'Set' }}
+          </button>
+        </div>
+        <p class="path" [title]="mp3Path()"><bdi>{{ mp3Path() }}</bdi></p>
+      </div>
+      <div class="folder" [class.missing]="!downloadActivity.folder()">
+        <div class="folder-head">
+          <span class="status-dot" [class.ok]="!!downloadActivity.folder()" [class.bad]="!downloadActivity.folder()"></span>
+          <span class="folder-name">Mods</span>
+          <button type="button" class="link" title="Open mods folder" aria-label="Open mods folder" (click)="openDownloads()">
+            Open
+          </button>
+          <button type="button" class="link" title="Change mods folder" aria-label="Change mods folder" (click)="chooseDownloadsFolder()" [disabled]="shellBusy()">
+            {{ picking() ? 'Choosing…' : 'Change' }}
+          </button>
+        </div>
+        <p class="path" [title]="downloadActivity.folder()"><bdi>{{ downloadActivity.folder() || 'Looking for mods folder…' }}</bdi></p>
+        <p class="folder-note">
+          <span title="Maps, audio, and skins in the mods folder">{{ downloadActivity.summaryLabel() }}</span>
+          @if (!downloadActivity.usingDefaultFolder()) {
+            <button type="button" class="link" title="Move back to the default folder" (click)="resetDownloadsFolder()" [disabled]="shellBusy()">
+              Use default
+            </button>
+          }
+        </p>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h2>Colors</h2>
       <div class="theme-row">
         @for (name of themeNames; track name) {
           <button
@@ -208,9 +183,9 @@
       </div>
     </div>
 
-    <div class="sidebar-section">
-      <p class="section-label">Contact</p>
-      <button type="button" class="link contact-link" (click)="openSource()">
+    <div class="status-footer">
+      <div class="contact">
+        <button type="button" class="link contact-link" (click)="openSource()">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path
             fill="currentColor"
@@ -233,20 +208,17 @@
         </svg>
         {{ discordCopied() ? 'Copied' : discordUser }}
       </button>
-    </div>
-
-    <div class="status-footer">
-      <div class="status-row">
-        <span class="status-dot" [class.ok]="hostConnected() === true" [class.bad]="hostConnected() === false"></span>
-        <p class="host-status">{{ hostStatus() }}</p>
       </div>
+      @if (hostConnected() !== true) {
+        <p class="credit" role="status">{{ hostStatus() }}</p>
+      }
       <p class="credit">
         Mods from
         <button type="button" class="link" (click)="openGameBanana()">GameBanana</button>
       </p>
       <p class="credit">
         @if (madeBy(); as name) { Made by {{ name }} }
-        @if (appVersion(); as version) { · v{{ version }} }
+        @if (appVersion(); as version) { <span class="version">v{{ version }}</span> }
       </p>
       @if (update(); as next) {
         <p class="update-note">

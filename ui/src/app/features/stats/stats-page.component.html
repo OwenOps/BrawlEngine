@@ -152,25 +152,25 @@
     <header class="profile-head">
       <div>
         <h2>{{ card.name }}</h2>
-        <p class="hint">
-          #{{ card.id }}
+        <p class="card-meta">
+          <span>#{{ card.id }}</span>
           <button type="button" class="link" (click)="copyId(card.id)">
             {{ copied() ? 'Copied' : 'Copy id' }}
           </button>
           @if (card.level != null) {
-            <span> · level {{ card.level }}</span>
+            <span>Level {{ card.level }}</span>
           }
           @if (card.guildName) {
-            <span> · {{ card.guildName }}</span>
+            <span>{{ card.guildName }}</span>
           }
         </p>
       </div>
       <p class="lifetime">
-        {{ card.games ?? 0 | number }} games
+        <span><strong>{{ card.games ?? 0 | number }}</strong> games</span>
         @if (playTime(card.playSeconds); as hours) {
-          <span class="hint"> · {{ hours }}</span>
+          <span><strong>{{ hours }}</strong> played</span>
         }
-        <span class="hint"> · {{ winrate(card.wins, card.games) }} won</span>
+        <span><strong>{{ winrate(card.wins, card.games) }}</strong> won</span>
       </p>
     </header>
 
@@ -181,10 +181,14 @@
             <p class="card-head">
               <span class="mode-tag">{{ row.gameMode }}</span>
               @if (tier(row.tier, row.rating); as label) {
-                <span class="tier-tag">{{ label }}</span>
+                <span class="badge tier-tag">{{ label }}</span>
               }
             </p>
-            <p class="player-elo">{{ row.rating ?? '—' }}</p>
+            @if (row.rating == null) {
+              <p class="hint">Not ranked this season</p>
+            } @else {
+              <p class="player-elo">{{ row.rating }}</p>
+            }
             <p class="card-meta">
               @if (row.region) {
                 <span class="region" [title]="region(row.region)">
@@ -199,7 +203,7 @@
                 <span>peak {{ row.peakRating }}</span>
               }
               @if (row.wins != null) {
-                <span>{{ row.wins | number }}–{{ row.losses ?? 0 | number }} · {{ winrate(row.wins, row.losses, true) }}</span>
+                <span>{{ row.wins | number }} wins, {{ row.losses ?? 0 | number }} losses ({{ winrate(row.wins, row.losses, true) }})</span>
               }
             </p>
             @if (withNames(row.teammates); as duo) {
@@ -214,7 +218,8 @@
     <ul class="legend-list">
       @for (legend of card.legends; track legend.id) {
         <li>
-          <span>{{ legend.name }}</span>
+          <span class="legend-name">{{ legend.name }}</span>
+          <span class="legend-bar" aria-hidden="true"><span [style.width.%]="(legend.games / (card.legends[0].games || 1)) * 100"></span></span>
           <span class="hint">{{ legend.games | number }} games</span>
           <span class="hint">{{ winrate(legend.wins, legend.games) }} won</span>
           <span class="hint">@if (legend.level != null) { level {{ legend.level }} }</span>
@@ -270,18 +275,42 @@
     </div>
   }
   } @else if (shown().length > 0) {
-  <div class="player-grid">
+  <div class="board">
+    <div class="board-row board-head" aria-hidden="true">
+      <span>Rank</span><span>Player</span><span>Region</span><span>Tier</span><span>Rating</span><span>Won</span><span></span>
+    </div>
     @for (match of shown(); track match.id) {
       <article
-        [class]="cardClass(match.tier, match.rating, 'player-card')"
+        [class]="cardClass(match.tier, match.rating, 'board-row')"
         role="button"
         tabindex="0"
         (click)="openProfile(match)"
         (keydown.enter)="openProfile(match)"
       >
-        <div class="card-head">
-          <span class="player-name" [title]="match.name">{{ match.name }}</span>
-          <span class="card-actions">
+        <span class="board-rank">{{ match.rank == null ? '' : (match.rank | number) }}</span>
+        <div class="board-player">
+          <p class="player-name" [title]="match.name">{{ match.name }}</p>
+          <p class="card-meta">
+            <span>#{{ match.id }}</span>
+            @if (withNames(match.teammates); as duo) {
+              <span>{{ duo }}</span>
+            }
+          </p>
+        </div>
+        <span class="region" [title]="region(match.region)">
+          @if (match.region) {
+            <span class="flag" [attr.data-region]="match.region" aria-hidden="true"></span>
+            {{ match.region }}
+          }
+        </span>
+        <span>
+          @if (tier(match.tier, match.rating); as label) {
+            <span class="badge tier-tag">{{ label }}</span>
+          }
+        </span>
+        <span class="player-elo">{{ match.rating ?? '—' }}</span>
+        <span class="board-won">{{ match.wins == null ? '' : winrate(match.wins, match.losses, true) }}</span>
+        <span class="card-actions">
             <button
               type="button"
               class="icon-pin"
@@ -305,31 +334,6 @@
               <app-icon name="heart" />
             </button>
           </span>
-        </div>
-        <p class="card-meta">#{{ match.id }}</p>
-        <p class="elo-row">
-          <span class="player-elo">{{ match.rating ?? '—' }}</span>
-          @if (tier(match.tier, match.rating); as label) {
-            <span class="tier-tag">{{ label }}</span>
-          }
-        </p>
-        <p class="card-meta">
-          @if (match.region) {
-            <span class="region" [title]="region(match.region)">
-              <span class="flag" [attr.data-region]="match.region" aria-hidden="true"></span>
-              {{ match.region }}
-            </span>
-          }
-          @if (match.rank != null) {
-            <span>#{{ match.rank | number }}</span>
-          }
-          @if (match.wins != null) {
-            <span>{{ winrate(match.wins, match.losses, true) }} won</span>
-          }
-        </p>
-        @if (withNames(match.teammates); as duo) {
-          <p class="card-meta">{{ duo }}</p>
-        }
       </article>
     }
   </div>

@@ -11,13 +11,12 @@
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.375rem;
   width: 15.5rem;
   flex: 0 0 15.5rem;
-  padding: 1rem;
-  overflow-y: auto;
+  padding: 1.25rem 1rem 1rem;
+  overflow: hidden auto;
   background: var(--bg-panel);
-  border-right: 1px solid var(--border);
 }
 
 .brand {
@@ -27,74 +26,80 @@
 }
 
 .brand-mark {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
   flex: 0 0 auto;
   object-fit: contain;
 }
 
 .brand h1 {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 500;
+  font-size: 1.25rem;
+  font-weight: 700;
 }
 
 .tagline {
-  margin: 0.125rem 0 0;
-  font-size: 0.75rem;
+  margin: 0;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 
 .check-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
   margin: 0.75rem 0 0;
-  font-size: 0.8125rem;
-  color: var(--text);
-  cursor: pointer;
-}
-
-.check-row input {
-  margin-top: 0.125rem;
 }
 
 .nav {
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
+  gap: 0.25rem;
 }
 
 .nav-item {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  isolation: isolate;
+  gap: 0.75rem;
   justify-content: flex-start;
-  border: 1px solid transparent;
   background: transparent;
   color: var(--text-2);
   padding: 0 0.5rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.875rem;
-  min-height: 2.25rem;
-  font-weight: 400;
+  font-size: 1.0625rem;
+  min-height: 2.5rem;
 }
 
 .nav-icon {
-  margin: 0 0.125rem;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
-.nav-item:hover:not(:disabled) {
+.nav-item:hover:not(:disabled, .active) {
+  background: transparent;
+  color: var(--text);
+}
+
+/* Runs off the left edge of the window, slanted on the right. */
+.nav-item::before {
+  content: '';
+  position: absolute;
+  inset: 0 0.25rem 0 -2.5rem;
+  z-index: -1;
+  border-radius: 4px;
+  transform: var(--slant);
+  transition: background-color 0.14s var(--ease);
+}
+
+.nav-item:hover:not(.active)::before {
   background: var(--bg-card);
-  color: var(--text);
 }
 
-.nav-item.active {
-  background: var(--bg-raised);
-  border-color: var(--border);
-  color: var(--text);
-  font-weight: 500;
+.nav-item.active,
+.nav-item.active:hover:not(:disabled) {
+  background: transparent;
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.nav-item.active::before {
+  background: var(--tab-accent, var(--accent));
 }
 
 .sidebar-section {
@@ -103,11 +108,49 @@
   gap: 0.5rem;
 }
 
-.section-label {
+.sidebar-section h2 {
   margin: 0;
+  font-size: 0.9375rem;
+}
+
+.loadout-btn {
+  justify-content: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3rem;
+  text-align: left;
+}
+
+.loadout-btn app-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.loadout-btn small {
+  display: block;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   font-size: 0.75rem;
-  color: var(--muted);
   font-weight: 400;
+  color: var(--text-2);
+}
+
+.apply-all {
+  --tint: var(--apply);
+}
+
+.ranked {
+  --tint: var(--safe);
+}
+
+.credit .link,
+.folder-note .link {
+  font-size: 0.75rem;
+}
+
+.contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
 }
 
 .contact-link {
@@ -122,25 +165,27 @@
   flex-shrink: 0;
 }
 
-.path {
+.path,
+.activity-name {
   margin: 0;
   font-size: 0.75rem;
+  line-height: 1rem;
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  line-height: 1rem;
+}
+
+/* Cut the start of a long path, not the folder name at its end. */
+.path {
+  direction: rtl;
+  text-align: left;
 }
 
 .warn {
   margin: 0;
   font-size: 0.75rem;
   color: var(--warn);
-}
-
-.wide {
-  width: 100%;
-  justify-content: flex-start;
 }
 
 .save-row {
@@ -184,14 +229,36 @@
   color: var(--text-2);
 }
 
-.status-row {
+.folder-head {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
-.status-row .path {
+.folder-name {
   flex: 1 1 auto;
+  font-size: 0.875rem;
+}
+
+.folder .path,
+.folder-note {
+  margin: 0;
+  padding-left: 1rem;
+}
+
+.folder.missing .path {
+  direction: ltr;
+  white-space: normal;
+  color: var(--warn);
+}
+
+.folder-note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+  font-size: 0.75rem;
+  color: var(--muted);
 }
 
 .status-dot {
@@ -211,22 +278,18 @@
 }
 
 .activity {
+  display: flex;
+  flex-direction: column;
   gap: 0.5rem;
+  padding: 0.75rem;
+  background: var(--bg-card);
+  border-radius: var(--radius-sm);
 }
 
 .activity-row {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-}
-
-.activity-name {
-  margin: 0;
-  font-size: 0.75rem;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .theme-row {
@@ -236,18 +299,15 @@
 }
 
 .theme-swatch {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.5rem;
+  height: 1.5rem;
   padding: 0;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  box-shadow: 0 0 0 1px var(--border);
   min-height: 0;
+  border-radius: 4px;
 }
 
 .theme-swatch.active {
-  border-color: var(--bg-panel);
-  box-shadow: 0 0 0 2px var(--text);
+  box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 4px var(--text);
 }
 
 .status-footer {
@@ -256,26 +316,16 @@
   border-top: 1px solid var(--border);
 }
 
-.host-status {
-  margin: 0;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-
 .credit {
   margin: 0.25rem 0 0;
   font-size: 0.75rem;
   color: var(--muted);
 }
 
-.credit .link {
-  font-size: 0.75rem;
-}
-
 main {
   flex: 1;
   min-width: 0;
-  padding: 1.5rem;
+  padding: 1.5rem 1.75rem;
   overflow-y: auto;
 }
 
@@ -283,14 +333,6 @@ main {
   min-height: 100%;
   padding-bottom: 1rem;
   max-width: 100rem;
-}
-
-.nav-item.active .nav-icon {
-  color: var(--tab-accent, var(--accent));
-}
-
-.status-row.missing .path {
-  white-space: normal;
 }
 
 @media (max-width: 900px) {
@@ -301,10 +343,6 @@ main {
     padding-inline: 0.75rem;
   }
 
-  .sidebar-section {
-    padding-top: 0.75rem;
-  }
-
   main {
     padding-inline: 1rem;
   }
@@ -313,9 +351,5 @@ main {
 @media (max-height: 600px) {
   .sidebar {
     gap: 1rem;
-  }
-
-  .tab-page {
-    padding-bottom: 1rem;
   }
 }

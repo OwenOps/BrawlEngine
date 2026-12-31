@@ -7,10 +7,10 @@ import {
   PlayerSearchPage,
   StatsRecent,
   StatsSaved,
-} from '../../core/ipc/contracts/stats.contracts';
+} from '../../models/stats.model';
 import { IPC_MESSAGE } from '../../core/ipc/ipc.constants';
 import { IpcService } from '../../core/ipc/ipc.service';
-import { IconComponent } from '../../core/ui/icon.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 import { regionName, tierKey, tierName } from './ranked-tiers';
 
 @Component({
@@ -180,6 +180,8 @@ export class StatsPageComponent implements OnInit, OnDestroy {
 
   setFeed(feed: 'saved' | 'board'): void {
     this.feed.set(feed);
+    this.loadToken++;
+    this.loading.set(false);
     this.opened = null;
     this.profile.set(null);
     this.error.set(null);
