@@ -8,12 +8,12 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { AppInfo, AppUpdate } from './core/ipc/contracts/app-info.contracts';
-import { ApplyGuard, GameLocation } from './core/ipc/contracts/game.contracts';
+import { AppInfo, AppUpdate } from './models/app.model';
+import { ApplyGuard, GameLocation } from './models/app.model';
 import { IPC_MESSAGE } from './core/ipc/ipc.constants';
 import { IpcService } from './core/ipc/ipc.service';
-import { LoadoutService } from './core/loadout/loadout.service';
-import { APP_TABS, AppTabId } from './core/navigation/app-tabs.config';
+import { LoadoutService } from './core/services/loadout.service';
+import { APP_TABS, AppTabId } from './core/config/app-tabs.config';
 import {
   APP_SHELL_TEXT,
   CATALOG_HINT,
@@ -23,14 +23,14 @@ import {
   RESET_WAIT,
   SOURCE_REPO_URL,
   UPDATE_DISMISS_STORAGE_KEY,
-} from './core/ui/app-shell.constants';
-import { BrowserService } from './core/browser/browser.service';
-import { GameLocationState } from './core/game/game-location.state';
-import { ApplyActivityService } from './core/apply/apply-activity.service';
-import { DownloadActivityService } from './core/download/download-activity.service';
-import { THEME_PRESETS, ThemeName, ThemeService } from './core/theme/theme.service';
-import { IconComponent } from './core/ui/icon.component';
-import { NoticeService } from './core/ui/notice.service';
+} from './core/config/app-shell.constants';
+import { BrowserService } from './core/services/browser.service';
+import { GameLocationState } from './core/services/game-location.state';
+import { ApplyActivityService } from './core/services/apply-activity.service';
+import { DownloadActivityService } from './core/services/download-activity.service';
+import { THEME_PRESETS, ThemeName, ThemeService } from './core/services/theme.service';
+import { IconComponent } from './shared/components/icon/icon.component';
+import { NoticeService } from './core/services/notice.service';
 import { MapsPageComponent } from './features/maps/maps-page.component';
 import { MusicsPageComponent } from './features/musics/musics-page.component';
 import { SkinsPageComponent } from './features/skins/skins-page.component';

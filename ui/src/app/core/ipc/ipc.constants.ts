@@ -40,6 +40,7 @@ export const IPC_MESSAGE = {
   DOWNLOAD_PROGRESS: 'download.progress',
   APPLY_PROGRESS: 'apply.progress',
   APPLY_DONE: 'apply.done',
+  APPLY_FAILED: 'apply.failed',
   MUSIC_APPLY: 'music.apply',
   MUSIC_RESET: 'music.reset',
   MUSIC_TRACKS: 'music.tracks',
@@ -57,5 +58,3 @@ export const IPC_MESSAGE = {
   CRASHES_GET: 'crashes.get',
   CRASHES_TOGGLE: 'crashes.toggle',
 } as const;
-
-export type IpcMessageType = typeof IPC_MESSAGE[keyof typeof IPC_MESSAGE];
