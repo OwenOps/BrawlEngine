@@ -201,4 +201,225 @@ export abstract class LibraryPage extends LibraryCatalog {
     void this.applyOne(mod.id, mod.category);
   }
 
+  openApplySelected(): void {
+    if (this.isBusy()) {
+      return;
+    }
+
+    const ids = [...this.downloadedIds()];
+    if (ids.length === 0) {
+      return;
+    }
+
+    this.applySelectedOpen.set(true);
+    this.applySelectedRows.set([]);
+    this.applySelectedStatus.set('Loading…');
+    this.ipc.request(IPC_MESSAGE.CATALOG_BY_IDS, { kind: this.kind, ids }).then((reply) => {
+      if (!this.applySelectedOpen()) {
+        return;
+      }
+      const data = reply.ok ? (reply.payload as CatalogPage | undefined) : undefined;
+      this.applySelectedRows.set(
+        applySelectedRows(ids, data?.items ?? [], this.crashes.ids(this.kind)),
+      );
+      this.applySelectedStatus.set(null);
+    });
+  }
+
+  closeApplySelected(): void {
+    if (this.applySelectedRunning()) {
+      return;
+    }
+    this.applySelectedOpen.set(false);
+    this.applySelectedStatus.set(null);
+  }
+
+  runApplySelected(ids: number[]): void {
+    if (this.isBusy() || ids.length === 0) {
+      return;
+    }
+    void this.applyMany(ids);
+  }
+
+  private async applyMany(ids: number[]): Promise<void> {
+    this.applySelectedRunning.set(true);
+    const rows = new Map(this.applySelectedRows().map((row) => [row.id, row]));
+    const failed: string[] = [];
+    let okCount = 0;
+    let queuedCount = 0;
+    try {
+      for (let index = 0; index < ids.length; index++) {
+        const id = ids[index];
+        this.applySelectedStatus.set(
+          `Applying ${index + 1} of ${ids.length}: ${rows.get(id)?.name ?? id}`,
+        );
+        const outcome = await this.applyOne(id, rows.get(id)?.category ?? '', false);
+        if (outcome === 'applied') {
+          okCount += 1;
+        } else if (outcome === 'queued') {
+          queuedCount += 1;
+        } else {
+          failed.push(rows.get(id)?.name ?? String(id));
+        }
+      }
+      const done = applySelectedDone(okCount, failed, queuedCount);
+      this.applySelectedStatus.set(done);
+      this.notice.show(done);
+      await this.loadout.refresh();
+      this.onGameChanged();
+      if (failed.length === 0) {
+        this.applySelectedOpen.set(false);
+      }
+    } finally {
+      this.applySelectedRunning.set(false);
+    }
+  }
+
+  private applyOne(modId: number, category: string, refreshLoadout = true): Promise<ApplyOutcome> {
+    this.applyingId.set(modId);
+    return this.ipc
+      .request(this.config.applyMessage, this.applyPayload(modId, category))
+      .then((reply): ApplyOutcome => {
+        if (!reply.ok) {
+          this.setNote(modId, reply.error ?? 'Apply failed.');
+          return 'failed';
+        }
+        const result = reply.payload as ApplyAttempt | undefined;
+        if (result?.applied) {
+          this.setNote(modId, result.reason ?? 'Applied.');
+          if (refreshLoadout) {
+            void this.loadout.refresh();
+            this.onGameChanged();
+          }
+          return 'applied';
+        }
+        // A waiting change shows its own button on the card.
+        this.setNote(modId, result?.queued ? '' : (result?.reason ?? 'Apply did not change any files.'));
+        return result?.queued ? 'queued' : 'failed';
+      })
+      .catch((error: unknown): ApplyOutcome => {
+        const message = error instanceof Error ? error.message : 'Apply failed.';
+        this.setNote(modId, message);
+        return 'failed';
+      })
+      .finally(() => {
+        this.applyingId.set(null);
+        this.applyActivity.clear(this.kind, modId);
+      });
+  }
+
+  reset(mod: CatalogItem): void {
+    void this.resetApplied(mod);
+  }
+
+  /** Frees disk space. If the mod is applied, a second confirm can also Reset it in the game. */
+  deleteDownload(mod: CatalogItem): void {
+    if (this.isBusy()) {
+      return;
+    }
+    const choice = confirmDeleteDownload(mod.name, this.sizeBytes()[mod.id], this.isActive(mod.id));
+    if (!choice.proceed) {
+      return;
+    }
+    if (choice.alsoReset && this.isActive(mod.id)) {
+      void this.resetApplied(mod).then((ok) => {
+        if (ok) {
+          this.removeDownloadFolder(mod, true);
+        }
+      });
+      return;
+    }
+    this.removeDownloadFolder(mod, false);
+  }
+
+  private resetApplied(mod: CatalogItem): Promise<boolean> {
+    if (this.isBusy() || !this.isActive(mod.id)) {
+      return Promise.resolve(false);
+    }
+    this.resettingId.set(mod.id);
+    return this.ipc
+      .request(this.config.resetMessage, { id: mod.id })
+      .then((reply) => {
+        if (!reply.ok) {
+          this.setNote(mod.id, reply.error ?? 'Reset failed.');
+          return false;
+        }
+        const result = reply.payload as ApplyAttempt | undefined;
+        this.setNote(mod.id, result?.queued ? '' : (result?.reason ?? 'Removed.'));
+        return this.loadout.refresh().then(() => {
+          this.onGameChanged();
+          return !result?.queued;
+        });
+      })
+      .catch((error: unknown) => {
+        this.setNote(mod.id, error instanceof Error ? error.message : 'Reset failed.');
+        return false;
+      })
+      .finally(() => {
+        this.resettingId.set(null);
+        this.applyActivity.clear(this.kind, mod.id);
+      });
+  }
+
+  private removeDownloadFolder(mod: CatalogItem, alsoReset: boolean): void {
+    this.deletingId.set(mod.id);
+    this.ipc
+      .request(IPC_MESSAGE.DOWNLOADS_DELETE, { kind: this.kind, id: mod.id })
+      .then((reply) => {
+        if (!reply.ok) {
+          this.setNote(mod.id, reply.error ?? 'Delete failed.');
+          return;
+        }
+        this.downloadedIds.update((ids) => {
+          const next = new Set(ids);
+          next.delete(mod.id);
+          return next;
+        });
+        this.folders.update((map) => {
+          const { [mod.id]: _folder, ...rest } = map;
+          return rest;
+        });
+        this.sizeBytes.update((sizes) => {
+          const { [mod.id]: _size, ...rest } = sizes;
+          return rest;
+        });
+        this.setNote(
+          mod.id,
+          alsoReset
+            ? 'Reset in the game and removed from disk.'
+            : this.isActive(mod.id)
+              ? 'Removed from disk. Still applied in the game.'
+              : 'Removed from disk.',
+        );
+        if (this.isLibrary()) {
+          this.loadLibrary();
+        }
+        this.downloadActivity.notifyInventoryChanged();
+      })
+      .catch((error: unknown) => {
+        this.setNote(mod.id, error instanceof Error ? error.message : 'Delete failed.');
+      })
+      .finally(() => {
+        this.deletingId.set(null);
+      });
+  }
+
+  private setNote(modId: number, message: string): void {
+    this.cardNote.update((notes) => ({ ...notes, [modId]: message }));
+    this.notice.show(message);
+  }
+
+  // Hooks: what a page can add. The defaults do nothing.
+
+  /** Work of the page itself that must also block Apply, Reset and delete. */
+  protected hasOtherWork(): boolean {
+    return false;
+  }
+
+  protected applyPayload(id: number, _category: string): Record<string, unknown> {
+    return { id };
+  }
+
+  /** An apply or a reset ended. */
+  protected onGameChanged(): void {}
 }

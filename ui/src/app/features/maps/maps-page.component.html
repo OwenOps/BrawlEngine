@@ -22,182 +22,7 @@
       <app-mod-card [library]="this" [mod]="mod" icon="map" [pack]="packLabel(mod.id)" />
     }
   </div>
-<div class="catalog-panel">
-  @if (catalogBusy(); as wait) {
-    <div class="catalog-loader overlay" role="status" aria-live="polite">
-      <span class="catalog-loader-spin" aria-hidden="true"></span>
-      <p>{{ wait }}</p>
-    </div>
-  }
-  <div class="grid" [class.is-loading]="catalogBusy()">
-  @for (mod of shownItems(); track mod.id) {
-    <article class="card" [class.is-applied]="isActive(mod.id)" [class.is-downloading]="isDownloading(mod.id) || applyingId() === mod.id || resettingId() === mod.id">
-      <div class="thumb" [class.is-nsfw-blur]="mod.nsfw && !nsfw.show()">
-        @if (mod.thumbnailUrl) {
-          <img
-            [src]="mod.thumbnailUrl | thumbSrc"
-            [alt]="mod.nsfw && !nsfw.show() ? 'NSFW thumbnail hidden' : mod.name"
-            loading="lazy"
-            decoding="async"
-          />
-        } @else {
-          <div class="thumb-fallback"><app-icon name="map" /></div>
-        }
-        <div class="badge-row">
-          @if (isActive(mod.id)) {
-            <span class="badge">Applied</span>
-          }
-          @if (isNew(mod.id)) {
-            <span class="badge new">New</span>
-          }
-          @if (packLabel(mod.id); as pack) {
-            <span class="badge pack">{{ pack }}</span>
-          }
-          @if (mod.nsfw) {
-            <span class="badge nsfw">NSFW</span>
-          }
-          @if (isCrashTagged(mod.id)) {
-            <span class="badge crash" [title]="crashNote(mod.id) ?? 'Crashes'">Crashes</span>
-          }
-        </div>
-        @if (applyActivity.isActive('maps', mod.id) || applyingId() === mod.id || resettingId() === mod.id) {
-          <div class="thumb-work" role="status">
-            <span class="catalog-loader-spin" aria-hidden="true"></span>
-            <p>{{ applyActivity.labelFor('maps', mod.id, resettingId() === mod.id ? 'reset' : 'apply') }}</p>
-          </div>
-        }
-      </div>
-      <div class="card-body">
-        <h3 [title]="mod.name">{{ mod.name }}</h3>
-        <app-author-credit [item]="mod" (profile)="openProfile($event)" (more)="moreFromAuthor($event)" />
-        @if (isDownloading(mod.id)) {
-          <div class="progress-line">
-            <div class="progress-bar" [class.indeterminate]="downloadPercent(mod.id) === null">
-              <div class="progress-bar-fill" [style.width.%]="downloadPercent(mod.id) ?? 100"></div>
-            </div>
-            <span class="progress-pct">{{ downloadActivity.percentLabel('maps', mod.id) }}</span>
-          </div>
-        } @else if (applyActivity.isActive('maps', mod.id) || applyingId() === mod.id || resettingId() === mod.id) {
-          <div class="progress-line">
-            <div class="progress-bar" [class.indeterminate]="applyActivity.percentFor('maps', mod.id) === null">
-              <div class="progress-bar-fill" [style.width.%]="applyActivity.percentFor('maps', mod.id) ?? 100"></div>
-            </div>
-            <span class="progress-pct">{{ applyActivity.percentLabel('maps', mod.id) }}</span>
-          </div>
-        }
-        <div class="actions">
-          @if (isDownloading(mod.id)) {
-            <button type="button" class="primary wide" disabled>
-              {{ downloadLabel(mod.id) }}
-            </button>
-            <button type="button" (click)="cancelDownload(mod)">Cancel</button>
-          } @else if (!isDownloaded(mod.id)) {
-            <button type="button" class="primary wide" (click)="download(mod)">
-              Download
-            </button>
-          } @else {
-            <button type="button" class="primary wide" (click)="apply(mod)" [disabled]="isBusy()">
-              {{
-                applyingId() === mod.id
-                  ? applyActivity.labelFor('maps', mod.id)
-                  : isActive(mod.id)
-                    ? 'Re-apply'
-                    : 'Apply'
-              }}
-            </button>
-            <div class="actions-row">
-              @if (isActive(mod.id)) {
-                <button
-                  type="button"
-                  class="danger"
-                  (click)="reset(mod)"
-                  [disabled]="isBusy()"
-                >
-                  {{ resettingId() === mod.id ? applyActivity.labelFor('maps', mod.id, 'reset') : 'Reset' }}
-                </button>
-              }
-              <button type="button" class="icon-btn" title="Open folder" aria-label="Open folder" (click)="openFolder(mod)">
-                <app-icon name="folder-open" />
-              </button>
-              <button
-                type="button"
-                class="icon-btn danger"
-                aria-label="Delete downloaded files"
-                [title]="diskSize(mod.id) ? 'Delete from disk (' + diskSize(mod.id) + '). If applied, you can also Reset.' : 'Delete downloaded files'"
-                (click)="deleteDownload(mod)"
-                [disabled]="isBusy()"
-              >
-                @if (deletingId() === mod.id) { … } @else { <app-icon name="trash-2" /> }
-              </button>
-            </div>
-          }
-        </div>
-        <div class="card-foot">
-          @if (diskSize(mod.id); as size) {
-            <p class="note">On disk · {{ size }}</p>
-          }
-          <div class="card-tools">
-            <button
-              type="button"
-              class="icon-btn like"
-              [class.is-liked]="isLiked(mod.id)"
-              [attr.aria-pressed]="isLiked(mod.id)"
-              [attr.aria-label]="isLiked(mod.id) ? 'Unlike ' + mod.name : 'Like ' + mod.name"
-              [title]="isLiked(mod.id) ? 'Unlike' : 'Like'"
-              (click)="toggleLike(mod, $event)"
-            >
-              <app-icon name="heart" />
-            </button>
-            <button
-              type="button"
-              class="icon-btn crash"
-              [class.is-crash]="isCrashTagged(mod.id)"
-              [attr.aria-pressed]="isCrashTagged(mod.id)"
-              [attr.aria-label]="isCrashTagged(mod.id) ? 'Clear crashes tag on ' + mod.name : 'Mark ' + mod.name + ' as crashes'"
-              [title]="isCrashTagged(mod.id) ? (crashNote(mod.id) ?? 'Clear crashes tag') : 'Mark as crashes'"
-              (click)="toggleCrash(mod, $event)"
-            >
-              <app-icon name="triangle-alert" />
-            </button>
-            <button type="button" class="icon-btn" title="Info" [attr.aria-label]="'Info for ' + mod.name" (click)="openInfo(mod)">
-              <app-icon name="info" />
-            </button>
-          </div>
-        </div>
-        @if (cardNote()[mod.id]; as note) {
-          <p class="note status">{{ note }}</p>
-        }
-      </div>
-    </article>
-  }
-</div>
-</div>
-
-@if (!isLibrary() && totalPages() > 1) {
-  <nav class="pager" aria-label="Maps catalog pagination">
-    <button type="button" (click)="goToPage(page() - 1)" [disabled]="loading() || page() <= 1">
-      Prev
-    </button>
-    <label class="pager-jump">
-      Page
-      <input
-        type="number"
-        inputmode="numeric"
-        min="1"
-        [max]="totalPages()"
-        [value]="page()"
-        [disabled]="loading()"
-        aria-label="Go to page"
-        (change)="jumpToPage($event)"
-        (keydown.enter)="jumpToPage($event)"
-      />
-      of {{ totalPages() | number }}
-    </label>
-    <button type="button" (click)="goToPage(page() + 1)" [disabled]="loading() || page() >= totalPages()">
-      Next
-    </button>
-  </nav>
-}
+</app-library-results>
 
 @if (infoItem(); as item) {
   <div class="overlay" (click)="closeInfo()">
@@ -209,25 +34,10 @@
         (profile)="openProfile($event)"
         (more)="moreFromAuthor($event)"
       />
-      <p class="hint">From GameBanana Realms</p>
       @if (packLabel(item.id); as pack) {
         <p class="hint pack-hint">{{ pack }}</p>
-        @if (infoMapNamesLoading()) {
-          <p class="hint">Reading the archive…</p>
-        } @else {
-          @if (infoMapNames(); as names) {
-            @if (names.length > 0) {
-              <ul class="map-name-list">
-                @for (name of names; track name) {
-                  <li>{{ name }}</li>
-                }
-              </ul>
-            } @else {
-              <p class="hint">Could not read map names from this archive</p>
-            }
-          }
-        }
       }
+      <app-mod-details [library]="this" [mod]="item" />
       <div class="sheet-actions">
         <button type="button" class="primary" (click)="openProfile(item.profileUrl)">
           View on GameBanana
@@ -237,21 +47,4 @@
     </div>
   </div>
 }
-
-<app-apply-selected-dialog
-  [open]="applySelectedOpen()"
-  heading="Apply selected maps"
-  [rows]="applySelectedRows()"
-  [applying]="applySelectedRunning()"
-  [status]="applySelectedStatus()"
-  (apply)="runApplySelected($event)"
-  (closed)="closeApplySelected()"
-/>
-
-<app-add-mod-dialog
-  [open]="addOpen()"
-  [mode]="addMode()"
-  kind="maps"
-  (picked)="confirmAdd($event)"
-  (closed)="closeAdd()"
-/>
+}

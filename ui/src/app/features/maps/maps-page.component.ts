@@ -9,6 +9,7 @@ import { ModDetailsComponent } from '../../shared/components/mod-details/mod-det
 import { ModLinesComponent } from '../../shared/components/mod-lines/mod-lines.component';
 import { LibraryPage } from '../../shared/library/library-page';
 
+/** Map art. Its own part: how many maps a pack holds, and their names. */
 @Component({
   selector: 'app-maps-page',
   standalone: true,
@@ -16,6 +17,7 @@ import { LibraryPage } from '../../shared/library/library-page';
   templateUrl: './maps-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
+export class MapsPageComponent extends LibraryPage {
   private readonly mapCounts = signal<Record<number, number | null>>({});
 
   constructor() {
@@ -39,220 +41,7 @@ import { LibraryPage } from '../../shared/library/library-page';
     return count > 1 ? `${count} maps` : 'Single map';
   }
 
-  openApplySelected(): void {
-    if (this.isBusy()) {
-      return;
-    }
-
-    const ids = [...this.downloadedIds()];
-    if (ids.length === 0) {
-      return;
-    }
-
-    this.applySelectedOpen.set(true);
-    this.applySelectedRows.set([]);
-    this.applySelectedStatus.set('Loading…');
-    this.ipc.request(IPC_MESSAGE.CATALOG_BY_IDS, { kind: 'maps', ids }).then((reply) => {
-      if (!this.applySelectedOpen()) {
-        return;
-      }
-      const data = reply.ok ? (reply.payload as CatalogPage | undefined) : undefined;
-      this.applySelectedRows.set(
-        applySelectedRows(ids, data?.items ?? [], this.crashes.ids('maps')),
-      );
-      this.applySelectedStatus.set(null);
-    });
-  }
-
-  closeApplySelected(): void {
-    if (this.applySelectedRunning()) {
-      return;
-    }
-    this.applySelectedOpen.set(false);
-    this.applySelectedStatus.set(null);
-  }
-
-  runApplySelected(ids: number[]): void {
-    if (this.isBusy() || ids.length === 0) {
-      return;
-    }
-    void this.applyMany(ids);
-  }
-
-  private async applyMany(ids: number[]): Promise<void> {
-    this.applySelectedRunning.set(true);
-    const names = new Map(this.applySelectedRows().map((row) => [row.id, row.name]));
-    const failed: string[] = [];
-    let okCount = 0;
-    try {
-      for (let index = 0; index < ids.length; index++) {
-        const id = ids[index];
-        this.applySelectedStatus.set(
-          `Applying ${index + 1} of ${ids.length}: ${names.get(id) ?? id}`,
-        );
-        const ok = await this.applyOne(id, false);
-        if (ok) {
-          okCount += 1;
-        } else {
-          failed.push(names.get(id) ?? String(id));
-        }
-      }
-      const done = applySelectedDone(okCount, failed);
-      this.applySelectedStatus.set(done);
-      this.notice.show(done);
-      await this.loadout.refresh();
-      if (libraryFollowsLoadout(this.libraryFilter())) {
-        this.loadLibrary();
-      }
-      if (failed.length === 0) {
-        this.applySelectedOpen.set(false);
-      }
-    } finally {
-      this.applySelectedRunning.set(false);
-    }
-  }
-
-  private applyOne(modId: number, refreshLoadout = true): Promise<boolean> {
-    this.applyingId.set(modId);
-    return this.ipc
-      .request(IPC_MESSAGE.MOD_APPLY, { id: modId })
-      .then((reply) => {
-        if (!reply.ok) {
-          this.setNote(modId, reply.error ?? 'Apply failed.');
-          return false;
-        }
-        const result = reply.payload as ApplyAttempt | undefined;
-        if (result?.applied) {
-          this.setNote(modId, result.reason ?? 'Applied.');
-          if (refreshLoadout) {
-            void this.loadout.refresh().then(() => {
-              if (libraryFollowsLoadout(this.libraryFilter())) {
-                this.loadLibrary();
-              }
-            });
-          }
-          return true;
-        }
-        this.setNote(modId, result?.reason ?? 'Apply did not change any files.');
-        return true;
-      })
-      .catch((error: unknown) => {
-        const message = error instanceof Error ? error.message : 'Apply failed.';
-        this.setNote(modId, message);
-        return false;
-      })
-      .finally(() => {
-        this.applyingId.set(null);
-        this.applyActivity.clear('maps', modId);
-      });
-  }
-
-  reset(mod: CatalogItem): void {
-    void this.resetApplied(mod);
-  }
-
-  /** Frees disk space. If the mod is applied, a second confirm can also Reset it in the game. */
-  deleteDownload(mod: CatalogItem): void {
-    if (this.isBusy()) {
-      return;
-    }
-    const choice = confirmDeleteDownload(mod.name, this.sizeBytes()[mod.id], this.isActive(mod.id));
-    if (!choice.proceed) {
-      return;
-    }
-    if (choice.alsoReset && this.isActive(mod.id)) {
-      void this.resetApplied(mod).then((ok) => {
-        if (ok) {
-          this.removeDownloadFolder(mod, true);
-        }
-      });
-      return;
-    }
-    this.removeDownloadFolder(mod, false);
-  }
-
-  private resetApplied(mod: CatalogItem): Promise<boolean> {
-    if (this.isBusy() || !this.isActive(mod.id)) {
-      return Promise.resolve(false);
-    }
-    this.resettingId.set(mod.id);
-    return this.ipc
-      .request(IPC_MESSAGE.MOD_RESET, { id: mod.id })
-      .then((reply) => {
-        if (!reply.ok) {
-          this.setNote(mod.id, reply.error ?? 'Reset failed.');
-          return false;
-        }
-        const result = reply.payload as ApplyAttempt | undefined;
-        this.setNote(mod.id, result?.reason ?? 'Removed.');
-        return this.loadout.refresh().then(() => {
-          if (libraryFollowsLoadout(this.libraryFilter())) {
-            this.loadLibrary();
-          }
-          return true;
-        });
-      })
-      .catch((error: unknown) => {
-        this.setNote(mod.id, error instanceof Error ? error.message : 'Reset failed.');
-        return false;
-      })
-      .finally(() => {
-        this.resettingId.set(null);
-        this.applyActivity.clear('maps', mod.id);
-      });
-  }
-
-  private removeDownloadFolder(mod: CatalogItem, alsoReset: boolean): void {
-    this.deletingId.set(mod.id);
-    this.ipc
-      .request(IPC_MESSAGE.DOWNLOADS_DELETE, { kind: 'maps', id: mod.id })
-      .then((reply) => {
-        if (!reply.ok) {
-          this.setNote(mod.id, reply.error ?? 'Delete failed.');
-          return;
-        }
-        this.downloadedIds.update((ids) => {
-          const next = new Set(ids);
-          next.delete(mod.id);
-          return next;
-        });
-        this.folders.update((map) => {
-          const { [mod.id]: _folder, ...rest } = map;
-          return rest;
-        });
-        this.mapCounts.update((counts) => {
-          const { [mod.id]: _removed, ...rest } = counts;
-          return rest;
-        });
-        this.sizeBytes.update((sizes) => {
-          const { [mod.id]: _size, ...rest } = sizes;
-          return rest;
-        });
-        this.setNote(
-          mod.id,
-          alsoReset
-            ? 'Reset in the game and removed from disk.'
-            : this.isActive(mod.id)
-              ? 'Removed from disk. Still applied in the game.'
-              : 'Removed from disk.',
-        );
-        if (this.isLibrary()) {
-          this.loadLibrary();
-        }
-        this.downloadActivity.notifyInventoryChanged();
-      })
-      .catch((error: unknown) => {
-        this.setNote(mod.id, error instanceof Error ? error.message : 'Delete failed.');
-      })
-      .finally(() => {
-        this.deletingId.set(null);
-      });
-  }
-
-  private setNote(modId: number, message: string): void {
-    this.cardNote.update((notes) => ({ ...notes, [modId]: message }));
-    this.notice.show(message);
-  }
-
+  protected override onDiskRead(items: LocalDownload[]): void {
+    this.mapCounts.set(Object.fromEntries(items.map((item) => [item.id, item.mapCount ?? null])));
   }
 }
