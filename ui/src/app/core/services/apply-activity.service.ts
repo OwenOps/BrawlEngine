@@ -58,7 +58,7 @@ export class ApplyActivityService {
     const verb = progress?.action === 'reset' || fallback === 'reset' ? 'Resetting' : 'Applying';
     const head = progress?.name?.trim();
     if (head) {
-      return percent === null || head.includes('%') ? head : head + ' · ' + percent + '%';
+      return percent === null || head.includes('%') ? head : head + ' ' + percent + '%';
     }
     return percent === null ? verb + '…' : verb + ' ' + percent + '%';
   }

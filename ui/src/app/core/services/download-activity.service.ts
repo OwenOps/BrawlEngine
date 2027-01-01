@@ -21,7 +21,7 @@ export class DownloadActivityService {
       return 'No mods yet';
     }
     const noun = n === 1 ? 'mod' : 'mods';
-    return n + ' ' + noun + ' · ' + size;
+    return n + ' ' + noun + ', ' + size;
   });
 
   readonly active = computed(() => Array.from(this.items().values()));

@@ -20,10 +20,6 @@ export interface LocalDownload {
   downloadedUtc?: string | null;
 }
 
-export interface MapNamesResult {
-  names: string[];
-}
-
 export interface LocalDownloadList {
   items: LocalDownload[];
 }
