@@ -1,212 +1,35 @@
-import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  HostListener,
-  OnDestroy,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-} from '@angular/core';
-import { LIBRARY_FILTERS, LibraryFilter, libraryFollowsLoadout, libraryIds, libraryStatusLabel, parseCatalogPage, pinLibraryCards, showBackToPage as catalogShowBackToPage } from '../../core/catalog/library-filter';
-import { NewDownloadsService } from '../../core/catalog/new-downloads.service';
-import { ApplySelectedDialogComponent } from '../../core/catalog/apply-selected-dialog.component';
-import { AddModDialogComponent } from '../../core/catalog/add-mod-dialog.component';
-import { AuthorCreditComponent } from '../../core/catalog/author-credit.component';
-import { AuthorFilter, matchesAuthor } from '../../core/catalog/author-filter';
-import { AddModMode } from '../../core/catalog/gamebanana-id';
-import { ApplySelectedRow, applySelectedDone, applySelectedRows } from '../../core/catalog/apply-selected';
-import { NsfwSettings } from '../../core/catalog/nsfw-settings';
-import { ThumbSrcPipe } from '../../core/catalog/thumb-src.pipe';
-import { scrollMainToTop } from '../../core/ui/scroll-main';
-import { BrowserService } from '../../core/browser/browser.service';
-import { formatBytes, confirmDeleteDownload } from '../../core/download/format-bytes';
-import { ApplyActivityService } from '../../core/apply/apply-activity.service';
-import { DownloadActivityService } from '../../core/download/download-activity.service';
-import { ApplyAttempt } from '../../core/ipc/contracts/apply.contracts';
-import {
-  CATALOG_SORTS,
-  CatalogItem,
-  CatalogPage,
-  CatalogSort,
-} from '../../core/ipc/contracts/catalog.contracts';
-import { LocalDownloadList, MapNamesResult } from '../../core/ipc/contracts/download.contracts';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { IPC_MESSAGE } from '../../core/ipc/ipc.constants';
-import { IpcService } from '../../core/ipc/ipc.service';
-import { LoadoutService } from '../../core/loadout/loadout.service';
-import { LikesService } from '../../core/likes/likes.service';
-import { CrashesService } from '../../core/crashes/crashes.service';
-import { GAMEBANANA_WAIT, LIBRARY_WAIT } from '../../core/ui/app-shell.constants';
-import { IconComponent } from '../../core/ui/icon.component';
-import { NoticeService } from '../../core/ui/notice.service';
+import { LocalDownload } from '../../models/download.model';
+import { AuthorCreditComponent } from '../../shared/components/author-credit/author-credit.component';
+import { LibraryHeaderComponent } from '../../shared/components/library-header/library-header.component';
+import { LibraryResultsComponent } from '../../shared/components/library-results/library-results.component';
+import { ModCardComponent } from '../../shared/components/mod-card/mod-card.component';
+import { ModDetailsComponent } from '../../shared/components/mod-details/mod-details.component';
+import { ModLinesComponent } from '../../shared/components/mod-lines/mod-lines.component';
+import { LibraryPage } from '../../shared/library/library-page';
 
 @Component({
   selector: 'app-maps-page',
   standalone: true,
-  imports: [DecimalPipe, IconComponent, ThumbSrcPipe, ApplySelectedDialogComponent, AddModDialogComponent, AuthorCreditComponent],
+  imports: [LibraryHeaderComponent, LibraryResultsComponent, ModCardComponent, ModDetailsComponent, ModLinesComponent, AuthorCreditComponent],
   templateUrl: './maps-page.component.html',
-  styleUrl: './maps-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MapsPageComponent implements OnDestroy {
-  private readonly ipc = inject(IpcService);
-  private readonly loadout = inject(LoadoutService);
-  private readonly likes = inject(LikesService);
-  private readonly crashes = inject(CrashesService);
-  readonly nsfw = inject(NsfwSettings);
-  private readonly browser = inject(BrowserService);
-  readonly downloadActivity = inject(DownloadActivityService);
-  readonly applyActivity = inject(ApplyActivityService);
-  private readonly notice = inject(NoticeService);
-  readonly newDownloads = inject(NewDownloadsService);
-  readonly gameBananaWait = GAMEBANANA_WAIT;
-  readonly libraryWait = LIBRARY_WAIT;
-  private searchTimer: ReturnType<typeof setTimeout> | undefined;
-  private loadToken = 0;
-
-  readonly sorts = CATALOG_SORTS;
-  readonly libraryFilters = LIBRARY_FILTERS;
-  readonly libraryStatusLabel = libraryStatusLabel;
-  readonly libraryFilter = signal<LibraryFilter>('disk');
-  readonly authorFilter = signal<AuthorFilter | null>(null);
-  readonly queryInput = signal('');
-  readonly query = signal('');
-  readonly sort = signal<CatalogSort>('newest');
-  readonly items = signal<CatalogItem[]>([]);
-  readonly loading = signal(false);
-  readonly error = signal<string | null>(null);
-  readonly page = signal(1);
-  readonly lastPage = signal(1);
-  readonly totalPages = signal(1);
-  readonly totalCount = signal(0);
-  readonly downloadingIds = signal<ReadonlySet<number>>(new Set());
-  readonly applyingId = signal<number | null>(null);
-  readonly resettingId = signal<number | null>(null);
-  readonly deletingId = signal<number | null>(null);
-  readonly importing = signal(false);
-  readonly cardNote = signal<Record<number, string>>({});
-  readonly infoItem = signal<CatalogItem | null>(null);
-  readonly infoMapNames = signal<string[] | null>(null);
-  readonly infoMapNamesLoading = signal(false);
-  readonly applySelectedOpen = signal(false);
-  readonly applySelectedRows = signal<ApplySelectedRow[]>([]);
-  readonly applySelectedStatus = signal<string | null>(null);
-  readonly applySelectedRunning = signal(false);
-  readonly addOpen = signal(false);
-  readonly addMode = signal<AddModMode>('zip');
-  private readonly downloadedIds = signal<ReadonlySet<number>>(new Set());
-  private readonly folders = signal<Record<number, string>>({});
-  private readonly downloadedAt = signal<Record<number, string>>({});
   private readonly mapCounts = signal<Record<number, number | null>>({});
-  private readonly sizeBytes = signal<Record<number, number>>({});
-  readonly isBusy = computed(
-    () =>
-      this.applyingId() !== null ||
-      this.resettingId() !== null ||
-      this.deletingId() !== null ||
-      this.importing() ||
-      this.applySelectedRunning() ||
-      this.loadout.busy(),
-  );
-  readonly catalogBusy = computed(() => {
-    if (this.loading() && this.shownItems().length > 0 && !this.isLibrary()) {
-      return this.gameBananaWait;
-    }
-    return null;
-  });
-  readonly isLibrary = computed(() => this.libraryFilter() !== 'all');
-  readonly diskCount = computed(() => this.downloadedIds().size);
-  readonly showBackToPage = computed(() =>
-    catalogShowBackToPage(this.lastPage(), this.page(), this.isLibrary()),
-  );
-  readonly shownItems = computed(() => {
-    let list = this.items();
-    if (!this.isLibrary() && !this.nsfw.show()) {
-      list = list.filter((item) => !item.nsfw);
-    }
-    const author = this.authorFilter();
-    if (author) {
-      list = list.filter((item) => matchesAuthor(item, author));
-    }
-    if (!this.isLibrary()) {
-      return pinLibraryCards(list, this.likes.mapIds(), (id) => this.isNew(id));
-    }
-    const query = this.queryInput().trim().toLowerCase();
-    if (query) {
-      list = list.filter((item) => item.name.toLowerCase().includes(query));
-    }
-    return pinLibraryCards(list, this.likes.mapIds(), (id) => this.isNew(id));
-  });
 
   constructor() {
-    this.loadLocal();
-    effect(() => {
-      this.downloadActivity.inventoryEpoch();
-      untracked(() => this.loadLocal());
+    super({
+      kind: 'maps',
+      catalogMessage: IPC_MESSAGE.CATALOG_MAPS,
+      downloadMessage: IPC_MESSAGE.MOD_DOWNLOAD,
+      applyMessage: IPC_MESSAGE.MOD_APPLY,
+      resetMessage: IPC_MESSAGE.MOD_RESET,
+      loadError: 'Could not load maps.',
+      downloadedNote: 'Downloaded. You can Apply.',
     });
-  }
-
-  ngOnDestroy(): void {
-    if (this.searchTimer !== undefined) {
-      clearTimeout(this.searchTimer);
-    }
-  }
-
-  isActive(modId: number): boolean {
-    return this.loadout.activeMapIds().has(modId);
-  }
-
   isDownloading(modId: number): boolean {
     return this.downloadingIds().has(modId);
-  }
-
-  isDownloaded(modId: number): boolean {
-    return this.downloadedIds().has(modId) || this.isActive(modId);
-  }
-
-  isNew(modId: number): boolean {
-    return this.newDownloads.isNew('maps', modId, this.downloadedAt()[modId]);
-  }
-
-  isLiked(modId: number): boolean {
-    return this.likes.has('maps', modId);
-  }
-
-  toggleLike(mod: CatalogItem, event: Event): void {
-    event.stopPropagation();
-    const reload = this.libraryFilter() === 'liked';
-    this.likes.toggle('maps', mod).then(() => {
-      if (reload) {
-        this.loadLibrary();
-      }
-    });
-  }
-
-  isCrashTagged(modId: number): boolean {
-    return this.crashes.has('maps', modId);
-  }
-
-  crashNote(modId: number): string | null {
-    return this.crashes.note('maps', modId);
-  }
-
-  toggleCrash(mod: CatalogItem, event: Event): void {
-    event.stopPropagation();
-    if (this.crashes.has('maps', mod.id)) {
-      void this.crashes.toggle('maps', mod.id);
-      return;
-    }
-    const note = this.crashes.askNote();
-    if (note === undefined) {
-      return;
-    }
-    void this.crashes.toggle('maps', mod.id, note);
-  }
-
-  downloadPercent(modId: number): number | null {
-    return this.downloadActivity.percentFor('maps', modId);
   }
 
   downloadLabel(modId: number): string {
@@ -221,71 +44,6 @@ export class MapsPageComponent implements OnDestroy {
       return null;
     }
     return count > 1 ? `${count} maps` : 'Single map';
-  }
-
-  diskSize(modId: number): string | null {
-    const bytes = this.sizeBytes()[modId];
-    if (bytes === undefined || bytes <= 0) {
-      return null;
-    }
-    return formatBytes(bytes);
-  }
-
-  onQueryInput(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.queryInput.set(input.value);
-    if (this.isLibrary()) {
-      return;
-    }
-    if (this.searchTimer !== undefined) {
-      clearTimeout(this.searchTimer);
-    }
-    this.searchTimer = setTimeout(() => {
-      this.query.set(this.queryInput().trim());
-      this.load(1);
-    }, 350);
-  }
-
-  onSort(event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    const value = select.value as CatalogSort;
-    if (value !== 'newest' && value !== 'liked' && value !== 'downloaded') {
-      return;
-    }
-    this.sort.set(value);
-    if (this.isLibrary()) {
-      return;
-    }
-    this.load(1);
-  }
-
-  setLibraryFilter(id: LibraryFilter): void {
-    if (this.libraryFilter() === id) {
-      return;
-    }
-    this.leaveOnDisk();
-    this.libraryFilter.set(id);
-    if (id === 'all') {
-      this.load(1, false);
-      return;
-    }
-    this.loadLibrary();
-  }
-
-  moreFromAuthor(item: CatalogItem): void {
-    if (!item.authorId && !item.author) {
-      return;
-    }
-
-    this.closeInfo();
-    this.authorFilter.set({ id: item.authorId ?? 0, name: item.author });
-    this.queryInput.set('');
-    this.query.set('');
-    if (item.authorId) {
-      this.leaveOnDisk();
-      this.libraryFilter.set('all');
-      this.load(1);
-    }
   }
 
   clearAuthor(): void {
