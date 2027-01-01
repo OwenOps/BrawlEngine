@@ -1,0 +1,96 @@
+@let lib = library();
+<header class="page-head">
+  <div class="head-row">
+    <h1>{{ heading() }}</h1>
+    @if (lib.isLibrary()) {
+      <p class="count">{{ lib.shownItems().length }} {{ lib.libraryStatusLabel(lib.libraryFilter()) }}</p>
+    } @else if (lib.totalCount() > 0) {
+      <p class="count">{{ lib.totalCount() | number }} {{ totalNoun() ?? noun() }}</p>
+    }
+    <div class="head-actions">
+      <button type="button" (click)="lib.openDownloadsFolder()">
+        <app-icon name="folder-open" />
+        Open {{ heading() }} folder
+      </button>
+      <button type="button" (click)="lib.openAddZip()" [disabled]="lib.isBusy()">
+        <app-icon name="file-plus" />
+        Add zip…
+      </button>
+      <button type="button" (click)="lib.openAddUrl()" [disabled]="lib.isBusy()">
+        <app-icon name="link" />
+        Add from URL…
+      </button>
+      <button
+        type="button"
+        (click)="lib.openApplySelected()"
+        [disabled]="lib.diskCount() === 0 || lib.isBusy()"
+      >
+        <app-icon name="list-checks" />
+        Apply selected…
+      </button>
+    </div>
+  </div>
+  <ng-content select="[headHint]" />
+</header>
+
+<ng-content select="[banner]" />
+
+<div class="catalog-tools">
+  <input
+    type="search"
+    [attr.aria-label]="'Search ' + noun()"
+    [placeholder]="'Search ' + noun()"
+    [value]="lib.queryInput()"
+    (input)="lib.onQueryInput($event)"
+  />
+  @if (!lib.isLibrary()) {
+    <label>
+      Sort
+      <select [value]="lib.sort()" (change)="lib.onSort($event)" [disabled]="lib.loading()">
+        @for (option of lib.sorts; track option.id) {
+          <option [value]="option.id">{{ option.label }}</option>
+        }
+      </select>
+    </label>
+  }
+  <ng-content select="[filter]" />
+  @if (!lib.isLibrary()) {
+    <label class="nsfw-toggle">
+      <input type="checkbox" [checked]="lib.nsfw.show()" (change)="lib.nsfw.setFromCheckbox($event)" />
+      Show NSFW
+    </label>
+  }
+</div>
+
+<div class="filter-bar">
+  <span class="filter-label">Show</span>
+  <div class="slot-filters">
+    @for (option of lib.libraryFilters; track option.id) {
+      <button
+        type="button"
+        class="chip"
+        [class.active]="lib.libraryFilter() === option.id"
+        [attr.aria-pressed]="lib.libraryFilter() === option.id"
+        (click)="lib.setLibraryFilter(option.id)"
+      >
+        {{ option.label }}
+      </button>
+    }
+    @if (lib.authorFilter(); as author) {
+      <button
+        type="button"
+        class="chip active"
+        [attr.aria-label]="'Clear author filter ' + author.name"
+        (click)="lib.clearAuthor()"
+      >
+        By {{ author.name }}
+        <app-icon name="x" />
+      </button>
+    }
+  </div>
+  @if (lib.showBackToPage()) {
+    <button type="button" class="link" (click)="lib.backToLastPage()" [disabled]="lib.loading()">
+      Back to page {{ lib.lastPage() }}
+    </button>
+  }
+</div>

@@ -1,0 +1,30 @@
+<div class="mod-details">
+  @if (details()?.audioUrl; as sample) {
+    <audio controls preload="none" [src]="sample" [attr.aria-label]="'Sample of ' + mod().name"></audio>
+  }
+  @if (hidden()) {
+    <p class="hint">Pictures hidden: this mod is marked NSFW</p>
+  } @else {
+    @for (image of images(); track image; let first = $first) {
+      <img [src]="image | thumbSrc" [alt]="first ? 'Preview of ' + mod().name : ''" [attr.loading]="first ? 'eager' : 'lazy'" decoding="async" />
+    }
+  }
+  @if (details(); as loaded) {
+    @if (!loaded.online) {
+      <p class="hint">GameBanana did not send more about this mod</p>
+    }
+    @if (loaded.maps.length > 0) {
+      <p class="hint">Replaces</p>
+      <ul class="map-name-list">
+        @for (name of loaded.maps; track name) {
+          <li>{{ name }}</li>
+        }
+      </ul>
+    }
+  } @else {
+    <p class="hint" role="status">Loading pictures and details…</p>
+  }
+  @if (text(); as words) {
+    <p class="mod-words">{{ words }}</p>
+  }
+</div>

@@ -1,0 +1,145 @@
+@let lib = library();
+@let item = mod();
+<article class="card" [class.is-applied]="lib.isActive(item.id)">
+  <div class="thumb" [class.is-nsfw-blur]="item.nsfw && !lib.nsfw.show()">
+    @if (item.thumbnailUrl) {
+      <img
+        [src]="item.thumbnailUrl | thumbSrc"
+        [alt]="item.nsfw && !lib.nsfw.show() ? 'NSFW thumbnail hidden' : item.name"
+        loading="lazy"
+        decoding="async"
+      />
+    } @else {
+      <div class="thumb-fallback"><app-icon [name]="icon()" /></div>
+    }
+    <div class="badge-row">
+      @if (lib.isActive(item.id)) {
+        <span class="badge applied">Applied</span>
+      }
+      @if (lib.isNew(item.id)) {
+        <span class="badge new">New</span>
+      }
+      @if (pack(); as packText) {
+        <span class="badge pack">{{ packText }}</span>
+      }
+      @if (item.nsfw) {
+        <span class="badge nsfw">NSFW</span>
+      }
+      @if (lib.isCrashTagged(item.id)) {
+        <span class="badge crash" [title]="lib.crashNote(item.id) ?? 'Crashes'">Crashes</span>
+      }
+    </div>
+    @if (lib.isWorking(item.id)) {
+      <div class="thumb-work" role="status">
+        <span class="catalog-loader-spin" aria-hidden="true"></span>
+        <p>{{ lib.workLabel(item.id) }}</p>
+      </div>
+    }
+  </div>
+  <div class="card-body">
+    <h3 [title]="item.name">{{ item.name }}</h3>
+    <ng-content />
+    <app-author-credit [item]="item" (profile)="lib.openProfile($event)" (more)="lib.moreFromAuthor($event)" />
+    @if (lib.isDownloading(item.id)) {
+      <div class="progress-line">
+        <div class="progress-bar" [class.indeterminate]="lib.downloadActivity.percentFor(lib.kind, item.id) === null">
+          <div class="progress-bar-fill" [style.width.%]="lib.downloadActivity.percentFor(lib.kind, item.id) ?? 100"></div>
+        </div>
+        <span class="progress-pct">{{ lib.downloadActivity.percentLabel(lib.kind, item.id) }}</span>
+      </div>
+    } @else if (lib.isWorking(item.id)) {
+      <div class="progress-line">
+        <div class="progress-bar" [class.indeterminate]="lib.applyActivity.percentFor(lib.kind, item.id) === null">
+          <div class="progress-bar-fill" [style.width.%]="lib.applyActivity.percentFor(lib.kind, item.id) ?? 100"></div>
+        </div>
+        <span class="progress-pct">{{ lib.applyActivity.percentLabel(lib.kind, item.id) }}</span>
+      </div>
+    }
+    <div class="actions">
+      @if (lib.isDownloading(item.id)) {
+        <button type="button" class="primary wide" disabled>
+          {{ lib.downloadLabel(item.id) }}
+        </button>
+        <button type="button" (click)="lib.cancelDownload(item)">Cancel</button>
+      } @else if (!lib.isDownloaded(item.id)) {
+        <button type="button" class="primary wide" (click)="lib.download(item)">
+          Download
+        </button>
+      } @else if (lib.waiting.of(lib.kind, item.id); as change) {
+        <p class="note wide">Waits for Brawlhalla to close</p>
+        <button type="button" (click)="lib.waiting.cancel(change.id)">Cancel</button>
+      } @else {
+        <button type="button" class="primary apply wide" (click)="lib.apply(item)" [disabled]="lib.isBusy()">
+          {{
+            lib.applyingId() === item.id
+              ? lib.applyActivity.labelFor(lib.kind, item.id)
+              : lib.isActive(item.id)
+                ? 'Re-apply'
+                : 'Apply'
+          }}
+        </button>
+        @if (lib.isActive(item.id)) {
+          <button
+            type="button"
+            class="danger"
+            (click)="lib.reset(item)"
+            [disabled]="lib.isBusy()"
+          >
+            {{ lib.resettingId() === item.id ? lib.applyActivity.labelFor(lib.kind, item.id, 'reset') : 'Reset' }}
+          </button>
+        }
+        <div class="actions-row">
+          <button type="button" class="open-folder" (click)="lib.openFolder(item)">
+            <app-icon name="folder-open" />
+            Open folder
+          </button>
+          <button
+            type="button"
+            class="icon-btn danger"
+            aria-label="Delete downloaded files"
+            [title]="lib.diskSize(item.id) ? 'Delete from disk (' + lib.diskSize(item.id) + '). If applied, you can also Reset.' : 'Delete downloaded files'"
+            (click)="lib.deleteDownload(item)"
+            [disabled]="lib.isBusy()"
+          >
+            @if (lib.deletingId() === item.id) { … } @else { <app-icon name="trash-2" /> }
+          </button>
+        </div>
+      }
+    </div>
+    <div class="card-foot">
+      @if (lib.diskSize(item.id); as size) {
+        <p class="note">{{ size }} on disk</p>
+      }
+      <div class="card-tools">
+        <button
+          type="button"
+          class="icon-btn like"
+          [class.is-liked]="lib.isLiked(item.id)"
+          [attr.aria-pressed]="lib.isLiked(item.id)"
+          [attr.aria-label]="lib.isLiked(item.id) ? 'Unlike ' + item.name : 'Like ' + item.name"
+          [title]="lib.isLiked(item.id) ? 'Unlike' : 'Like'"
+          (click)="lib.toggleLike(item, $event)"
+        >
+          <app-icon name="heart" />
+        </button>
+        <button
+          type="button"
+          class="icon-btn crash"
+          [class.is-crash]="lib.isCrashTagged(item.id)"
+          [attr.aria-pressed]="lib.isCrashTagged(item.id)"
+          [attr.aria-label]="lib.isCrashTagged(item.id) ? 'Clear crashes tag on ' + item.name : 'Mark ' + item.name + ' as crashes'"
+          [title]="lib.isCrashTagged(item.id) ? (lib.crashNote(item.id) ?? 'Clear crashes tag') : 'Mark as crashes'"
+          (click)="lib.toggleCrash(item, $event)"
+        >
+          <app-icon name="triangle-alert" />
+        </button>
+        <button type="button" class="icon-btn" title="Info" [attr.aria-label]="'Info for ' + item.name" (click)="lib.openInfo(item)">
+          <app-icon name="info" />
+        </button>
+      </div>
+    </div>
+    @if (lib.cardNote()[item.id]; as note) {
+      <p class="note status">{{ note }}</p>
+    }
+  </div>
+</article>

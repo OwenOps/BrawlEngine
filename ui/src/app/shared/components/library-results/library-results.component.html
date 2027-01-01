@@ -1,0 +1,87 @@
+@let lib = library();
+@if (lib.error(); as errorMessage) {
+  <div class="error-block" role="alert">
+    <p class="error">{{ errorMessage }}</p>
+    <button type="button" (click)="lib.retry()" [disabled]="lib.loading()">Retry</button>
+  </div>
+}
+@if (lib.loading() && lib.shownItems().length === 0) {
+  <div class="catalog-loader" role="status" aria-live="polite">
+    <span class="catalog-loader-spin" aria-hidden="true"></span>
+    <p>{{ lib.isLibrary() ? lib.libraryWait : lib.gameBananaWait }}</p>
+  </div>
+} @else if (!lib.loading() && lib.shownItems().length === 0 && !lib.error()) {
+  <div class="empty-state">
+    @if (lib.libraryFilter() === 'disk') {
+      <p class="hint">
+        @if (lib.popup()) {
+          Nothing on disk yet. Open Get more to download from GameBanana.
+        } @else {
+          Nothing on disk yet. Open All to download from GameBanana, or use Add zip above.
+        }
+      </p>
+    } @else if (lib.libraryFilter() === 'applied') {
+      <p class="hint">No {{ noun() }} in the current loadout</p>
+    } @else if (lib.libraryFilter() === 'notApplied') {
+      <p class="hint">Every {{ singular() }} on disk is already applied</p>
+    } @else if (lib.libraryFilter() === 'liked') {
+      <p class="hint">No liked {{ noun() }} yet. {{ likeHint() }}</p>
+    } @else {
+      <p class="hint">{{ emptyText() }}</p>
+    }
+  </div>
+}
+
+<div class="catalog-panel">
+  @if (lib.catalogBusy(); as wait) {
+    <div class="catalog-loader overlay" role="status" aria-live="polite">
+      <span class="catalog-loader-spin" aria-hidden="true"></span>
+      <p>{{ wait }}</p>
+    </div>
+  }
+  <ng-content />
+</div>
+
+@if (!lib.isLibrary() && lib.totalPages() > 1) {
+  <nav class="pager" [attr.aria-label]="heading() + ' catalog pagination'">
+    <button type="button" (click)="lib.goToPage(lib.page() - 1)" [disabled]="lib.loading() || lib.page() <= 1">
+      Prev
+    </button>
+    <label class="pager-jump">
+      Page
+      <input
+        type="number"
+        inputmode="numeric"
+        min="1"
+        [max]="lib.totalPages()"
+        [value]="lib.page()"
+        [disabled]="lib.loading()"
+        aria-label="Go to page"
+        (change)="lib.jumpToPage($event)"
+        (keydown.enter)="lib.jumpToPage($event)"
+      />
+      of {{ lib.totalPages() | number }}
+    </label>
+    <button type="button" (click)="lib.goToPage(lib.page() + 1)" [disabled]="lib.loading() || lib.page() >= lib.totalPages()">
+      Next
+    </button>
+  </nav>
+}
+
+<app-apply-selected-dialog
+  [open]="lib.applySelectedOpen()"
+  [heading]="'Apply selected ' + noun()"
+  [rows]="lib.applySelectedRows()"
+  [applying]="lib.applySelectedRunning()"
+  [status]="lib.applySelectedStatus()"
+  (apply)="lib.runApplySelected($event)"
+  (closed)="lib.closeApplySelected()"
+/>
+
+<app-add-mod-dialog
+  [open]="lib.addOpen()"
+  [mode]="lib.addMode()"
+  [kind]="lib.kind"
+  (picked)="lib.confirmAdd($event)"
+  (closed)="lib.closeAdd()"
+/>
