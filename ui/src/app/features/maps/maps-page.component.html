@@ -1,117 +1,27 @@
-<header class="page-head">
-  <div class="head-row">
-    <h1>Maps</h1>
-    @if (isLibrary()) {
-      <p class="count">{{ shownItems().length }} {{ libraryStatusLabel(libraryFilter()) }}</p>
-    } @else if (totalCount() > 0) {
-      <p class="count">{{ totalCount() | number }} realms</p>
-    }
-    <div class="head-actions">
-      <button type="button" (click)="openDownloadsFolder()">
-        Open Maps folder
-      </button>
-      <button type="button" (click)="openAddZip()" [disabled]="isBusy()">
-        Add zip…
-      </button>
-      <button type="button" (click)="openAddUrl()" [disabled]="isBusy()">
-        Add from URL…
-      </button>
-      <button
-        type="button"
-        (click)="openApplySelected()"
-        [disabled]="diskCount() === 0 || isBusy()"
-      >
-        Apply selected…
-      </button>
-    </div>
-  </div>
-  <p class="hint">Brawlhalla realms from GameBanana. Download one, then apply it to the game</p>
-</header>
+@if (popup()) {
+  <app-mod-lines [library]="this" heading="Maps" noun="maps" singular="map" icon="map" />
+} @else {
+<app-library-header
+  [library]="this"
+  heading="Maps"
+  noun="maps"
+  totalNoun="realms"
+>
+  <p class="hint" headHint>Brawlhalla realms from GameBanana. Download one, then press Apply to put it in the game.</p>
+</app-library-header>
 
-<div class="catalog-tools">
-  <input
-    type="search"
-    aria-label="Search maps"
-    placeholder="Search maps"
-    [value]="queryInput()"
-    (input)="onQueryInput($event)"
-  />
-  <label>
-    Sort
-    <select [value]="sort()" (change)="onSort($event)" [disabled]="loading() || isLibrary()">
-      @for (option of sorts; track option.id) {
-        <option [value]="option.id">{{ option.label }}</option>
-      }
-    </select>
-  </label>
-  @if (!isLibrary()) {
-    <label class="nsfw-toggle">
-      <input type="checkbox" [checked]="nsfw.show()" (change)="nsfw.setFromCheckbox($event)" />
-      Show NSFW
-    </label>
-  }
-</div>
-
-<div class="filter-bar">
-  <span class="filter-label">Show</span>
-  <div class="slot-filters">
-    @for (option of libraryFilters; track option.id) {
-      <button
-        type="button"
-        class="chip"
-        [class.active]="libraryFilter() === option.id"
-        [attr.aria-pressed]="libraryFilter() === option.id"
-        (click)="setLibraryFilter(option.id)"
-      >
-        {{ option.label }}
-      </button>
-    }
-    @if (authorFilter(); as author) {
-      <button
-        type="button"
-        class="chip active"
-        [attr.aria-label]="'Clear author filter ' + author.name"
-        (click)="clearAuthor()"
-      >
-        By {{ author.name }}
-        <app-icon name="x" />
-      </button>
+<app-library-results
+  [library]="this"
+  heading="Maps"
+  noun="maps"
+  singular="map"
+  emptyText="No realms found"
+>
+  <div class="grid" [class.is-loading]="catalogBusy()">
+    @for (mod of shownItems(); track mod.id) {
+      <app-mod-card [library]="this" [mod]="mod" icon="map" [pack]="packLabel(mod.id)" />
     }
   </div>
-  @if (showBackToPage()) {
-    <button type="button" class="link" (click)="backToLastPage()" [disabled]="loading()">
-      Back to page {{ lastPage() }}
-    </button>
-  }
-</div>
-
-@if (error(); as errorMessage) {
-  <div class="error-block" role="alert">
-    <p class="error">{{ errorMessage }}</p>
-    <button type="button" (click)="retry()" [disabled]="loading()">Retry</button>
-  </div>
-}
-@if (loading() && shownItems().length === 0) {
-  <div class="catalog-loader" role="status" aria-live="polite">
-    <span class="catalog-loader-spin" aria-hidden="true"></span>
-    <p>{{ isLibrary() ? libraryWait : gameBananaWait }}</p>
-  </div>
-} @else if (!loading() && shownItems().length === 0 && !error()) {
-  <div class="empty-state">
-    @if (libraryFilter() === 'disk') {
-      <p class="hint">Nothing on disk yet. Open All to download from GameBanana, or use Add zip above.</p>
-    } @else if (libraryFilter() === 'applied') {
-      <p class="hint">No maps in the current loadout</p>
-    } @else if (libraryFilter() === 'notApplied') {
-      <p class="hint">Every map on disk is already applied</p>
-    } @else if (libraryFilter() === 'liked') {
-      <p class="hint">No liked maps yet. Heart a card to save it here.</p>
-    } @else {
-      <p class="hint">No realms found</p>
-    }
-  </div>
-}
-
 <div class="catalog-panel">
   @if (catalogBusy(); as wait) {
     <div class="catalog-loader overlay" role="status" aria-live="polite">

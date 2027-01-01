@@ -248,4 +248,242 @@ export abstract class LibraryCatalog implements OnDestroy {
     }
   }
 
+  clearAuthor(): void {
+    if (!this.authorFilter()) {
+      return;
+    }
+    this.authorFilter.set(null);
+    if (!this.isLibrary()) {
+      this.load(1);
+    }
+  }
+
+  backToLastPage(): void {
+    const last = this.lastPage();
+    if (this.loading() || last <= 1) {
+      return;
+    }
+    // The box may have changed in the library. Page 5 of the old search is not page 5 of the new one.
+    const query = this.queryInput().trim();
+    const page = query === this.query() ? last : 1;
+    this.query.set(query);
+    this.libraryFilter.set('all');
+    this.load(page);
+    scrollMainToTop();
+  }
+
+  goToPage(page: number): void {
+    if (this.loading() || page < 1 || page > this.totalPages() || page === this.page()) {
+      return;
+    }
+    this.load(page);
+    scrollMainToTop();
+  }
+
+  jumpToPage(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const next = parseCatalogPage(input.value, this.totalPages());
+    if (next === null) {
+      input.value = String(this.page());
+      return;
+    }
+
+    input.value = String(next);
+    this.goToPage(next);
+  }
+
+  retry(): void {
+    if (this.isLibrary()) {
+      this.loadLibrary();
+      return;
+    }
+    this.load(this.page());
+  }
+
+  openInfo(mod: CatalogItem): void {
+    this.infoItem.set(mod);
+  }
+
+  closeInfo(): void {
+    this.infoItem.set(null);
+  }
+
+  openProfile(url: string): void {
+    if (!url.trim()) {
+      return;
+    }
+    this.browser.open(url);
+  }
+
+  private leaveOnDisk(): void {
+    if (this.libraryFilter() !== 'disk') {
+      return;
+    }
+
+    this.newDownloads.markSeen(
+      this.kind,
+      [...this.downloadedIds()].filter((id) => this.isNew(id)),
+    );
+  }
+
+  protected loadLocal(): void {
+    this.ipc.request(IPC_MESSAGE.DOWNLOADS_LIST, { kind: this.kind }).then((reply) => {
+      if (!reply.ok) {
+        return;
+      }
+      const data = reply.payload as LocalDownloadList | undefined;
+      const items = data?.items ?? [];
+      this.downloadedIds.set(new Set(items.map((item) => item.id)));
+      const sizes: Record<number, number> = {};
+      const folders: Record<number, string> = {};
+      const times: Record<number, string> = {};
+      for (const item of items) {
+        folders[item.id] = item.folder;
+        if (item.sizeBytes !== undefined) {
+          sizes[item.id] = item.sizeBytes;
+        }
+        if (item.downloadedUtc) {
+          times[item.id] = item.downloadedUtc;
+        }
+      }
+      this.folders.set(folders);
+      this.sizeBytes.set(sizes);
+      this.downloadedAt.set(times);
+      this.onDiskRead(items);
+      if (this.isLibrary()) {
+        this.loadLibrary();
+      }
+    });
+  }
+
+  protected loadLibrary(): void {
+    const ids = libraryIds(
+      this.libraryFilter(),
+      this.downloadedIds(),
+      this.loadout.activeIds(this.kind),
+      this.likes.ids(this.kind),
+    );
+    const token = ++this.loadToken;
+    this.loading.set(true);
+    this.error.set(null);
+    this.onLoadStart();
+    if (ids.length === 0) {
+      this.items.set([]);
+      this.page.set(1);
+      this.totalCount.set(0);
+      this.totalPages.set(1);
+      this.loading.set(false);
+      return;
+    }
+
+    this.ipc
+      .request(IPC_MESSAGE.CATALOG_BY_IDS, { kind: this.kind, ids })
+      .then((reply) => {
+        if (token !== this.loadToken) {
+          return;
+        }
+        if (!reply.ok) {
+          this.error.set(reply.error ?? 'Could not load library.');
+          return;
+        }
+        const data = reply.payload as CatalogPage | undefined;
+        const list = this.prepareItems(data?.items ?? []);
+        this.items.set(list);
+        this.page.set(1);
+        this.totalCount.set(list.length);
+        this.totalPages.set(1);
+      })
+      .catch((error: unknown) => {
+        if (token !== this.loadToken) {
+          return;
+        }
+        this.error.set(error instanceof Error ? error.message : 'Could not load library.');
+      })
+      .finally(() => {
+        if (token === this.loadToken) {
+          this.loading.set(false);
+        }
+      });
+  }
+
+  protected load(page: number, rememberPage = true): void {
+    if (this.isLibrary()) {
+      this.loadLibrary();
+      return;
+    }
+    const token = ++this.loadToken;
+    this.loading.set(true);
+    this.error.set(null);
+    this.onLoadStart();
+
+    this.ipc
+      .request(this.config.catalogMessage, {
+        page,
+        query: this.query(),
+        sort: this.sort(),
+        authorId: this.authorFilter()?.id ?? 0,
+        ...this.catalogFilter(),
+      })
+      .then((reply) => {
+        if (token !== this.loadToken) {
+          return;
+        }
+        if (!reply.ok) {
+          this.error.set(reply.error ?? this.config.loadError);
+          this.onCatalogFailed();
+          return;
+        }
+
+        const data = reply.payload as CatalogPage | undefined;
+        if (!data) {
+          this.error.set('Empty catalog response.');
+          this.onCatalogFailed();
+          return;
+        }
+
+        this.items.set(this.prepareItems(data.items));
+        this.page.set(data.page);
+        if (rememberPage) {
+          this.lastPage.set(data.page);
+        }
+        this.totalCount.set(data.totalCount);
+        this.totalPages.set(catalogTotalPages(data));
+      })
+      .catch((error: unknown) => {
+        if (token !== this.loadToken) {
+          return;
+        }
+        this.error.set(error instanceof Error ? error.message : this.config.loadError);
+        this.onCatalogFailed();
+      })
+      .finally(() => {
+        if (token === this.loadToken) {
+          this.loading.set(false);
+        }
+      });
+  }
+
+  // Hooks: what a page can add. The defaults do nothing.
+
+  /** Extra filter on the cards already loaded. */
+  protected filterItems(list: CatalogItem[]): CatalogItem[] {
+    return list;
+  }
+
+  /** Extra fields for the catalog request. */
+  protected catalogFilter(): Record<string, unknown> {
+    return {};
+  }
+
+  /** The library or a catalog page starts to load. */
+  protected onLoadStart(): void {}
+
+  protected onCatalogFailed(): void {}
+
+  /** Completes the cards just received, before they show. */
+  protected prepareItems(list: CatalogItem[]): CatalogItem[] {
+    return list;
+  }
+
+  protected onDiskRead(_items: LocalDownload[]): void {}
 }
