@@ -91,135 +91,10 @@
         @if (mod.description) {
           <p class="desc">{{ mod.description }}</p>
         }
-        <app-author-credit [item]="item" (profile)="openProfile($event)" (more)="moreFromAuthor($event)" />
-        @if (isDownloading(item.id)) {
-          <div class="progress-line">
-            <div class="progress-bar" [class.indeterminate]="downloadActivity.percentFor('skins', item.id) === null">
-              <div class="progress-bar-fill" [style.width.%]="downloadActivity.percentFor('skins', item.id) ?? 100"></div>
-            </div>
-            <span class="progress-pct">{{ downloadActivity.percentLabel('skins', item.id) }}</span>
-          </div>
-        } @else if (applyActivity.isActive('skins', item.id) || applyingId() === item.id || resettingId() === item.id) {
-          <div class="progress-line">
-            <div class="progress-bar" [class.indeterminate]="applyActivity.percentFor('skins', item.id) === null">
-              <div class="progress-bar-fill" [style.width.%]="applyActivity.percentFor('skins', item.id) ?? 100"></div>
-            </div>
-            <span class="progress-pct">{{ applyActivity.percentLabel('skins', item.id) }}</span>
-          </div>
-        }
-        <div class="actions">
-          @if (isDownloading(item.id)) {
-            <button type="button" class="primary wide" disabled>
-              {{ downloadLabel(item.id) }}
-            </button>
-            <button type="button" (click)="cancelDownload(item)">Cancel</button>
-          } @else if (!isDownloaded(item.id)) {
-            <button type="button" class="primary wide" (click)="download(item)">
-              Download
-            </button>
-          } @else {
-            <button type="button" class="primary wide" (click)="apply(item)" [disabled]="isBusy()">
-              {{
-                applyingId() === item.id
-                  ? applyActivity.labelFor('skins', item.id)
-                  : isActive(item.id)
-                    ? 'Re-apply'
-                    : 'Apply'
-              }}
-            </button>
-            <div class="actions-row">
-              @if (isActive(item.id)) {
-                <button
-                  type="button"
-                  class="danger"
-                  (click)="reset(item)"
-                  [disabled]="isBusy()"
-                >
-                  {{ resettingId() === item.id ? applyActivity.labelFor('skins', item.id, 'reset') : 'Reset' }}
-                </button>
-              }
-              <button type="button" class="icon-btn" title="Open folder" aria-label="Open folder" (click)="openFolder(item)">
-                <app-icon name="folder-open" />
-              </button>
-              <button
-                type="button"
-                class="icon-btn danger"
-                aria-label="Delete downloaded files"
-                [title]="diskSize(item.id) ? 'Delete from disk (' + diskSize(item.id) + '). If applied, you can also Reset.' : 'Delete downloaded files'"
-                (click)="deleteDownload(item)"
-                [disabled]="isBusy()"
-              >
-                @if (deletingId() === item.id) { … } @else { <app-icon name="trash-2" /> }
-              </button>
-            </div>
-          }
-        </div>
-        <div class="card-foot">
-          @if (diskSize(item.id); as size) {
-            <p class="note">On disk · {{ size }}</p>
-          }
-          <div class="card-tools">
-            <button
-              type="button"
-              class="icon-btn like"
-              [class.is-liked]="isLiked(item.id)"
-              [attr.aria-pressed]="isLiked(item.id)"
-              [attr.aria-label]="isLiked(item.id) ? 'Unlike ' + item.name : 'Like ' + item.name"
-              [title]="isLiked(item.id) ? 'Unlike' : 'Like'"
-              (click)="toggleLike(item, $event)"
-            >
-              <app-icon name="heart" />
-            </button>
-            <button
-              type="button"
-              class="icon-btn crash"
-              [class.is-crash]="isCrashTagged(item.id)"
-              [attr.aria-pressed]="isCrashTagged(item.id)"
-              [attr.aria-label]="isCrashTagged(item.id) ? 'Clear crashes tag on ' + item.name : 'Mark ' + item.name + ' as crashes'"
-              [title]="isCrashTagged(item.id) ? (crashNote(item.id) ?? 'Clear crashes tag') : 'Mark as crashes'"
-              (click)="toggleCrash(item, $event)"
-            >
-              <app-icon name="triangle-alert" />
-            </button>
-            <button type="button" class="icon-btn" title="Info" [attr.aria-label]="'Info for ' + item.name" (click)="openInfo(item)">
-              <app-icon name="info" />
-            </button>
-          </div>
-        </div>
-        @if (cardNote()[item.id]; as note) {
-          <p class="note status">{{ note }}</p>
-        }
-      </div>
-    </article>
-  }
-</div>
-</div>
-
-@if (!isLibrary() && totalPages() > 1) {
-  <nav class="pager" aria-label="Skins catalog pagination">
-    <button type="button" (click)="goToPage(page() - 1)" [disabled]="loading() || page() <= 1">
-      Prev
-    </button>
-    <label class="pager-jump">
-      Page
-      <input
-        type="number"
-        inputmode="numeric"
-        min="1"
-        [max]="totalPages()"
-        [value]="page()"
-        [disabled]="loading()"
-        aria-label="Go to page"
-        (change)="jumpToPage($event)"
-        (keydown.enter)="jumpToPage($event)"
-      />
-      of {{ totalPages() | number }}
-    </label>
-    <button type="button" (click)="goToPage(page() + 1)" [disabled]="loading() || page() >= totalPages()">
-      Next
-    </button>
-  </nav>
-}
+      </app-mod-card>
+    }
+  </div>
+</app-library-results>
 
 @if (infoItem(); as item) {
   <div class="overlay" (click)="closeInfo()">
@@ -242,10 +117,8 @@
           <p class="skin-target" [title]="target">{{ target }}</p>
         }
       }
-      @if (item.description) {
-        <p class="hint">{{ item.description }}</p>
-      }
       <app-author-credit [item]="item" (profile)="openProfile($event)" (more)="moreFromAuthor($event)" />
+      <app-mod-details [library]="this" [mod]="item" />
       <p class="hint">
         Reset puts the original files back, then reapplies your other skins.
       </p>
@@ -258,21 +131,4 @@
     </div>
   </div>
 }
-
-<app-apply-selected-dialog
-  [open]="applySelectedOpen()"
-  heading="Apply selected skins"
-  [rows]="applySelectedRows()"
-  [applying]="applySelectedRunning()"
-  [status]="applySelectedStatus()"
-  (apply)="runApplySelected($event)"
-  (closed)="closeApplySelected()"
-/>
-
-<app-add-mod-dialog
-  [open]="addOpen()"
-  [mode]="addMode()"
-  kind="skins"
-  (picked)="confirmAdd($event)"
-  (closed)="closeAdd()"
-/>
+}
