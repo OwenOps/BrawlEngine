@@ -55,124 +55,32 @@
       }
     </select>
   </label>
-<div class="filter-bar">
-  <span class="filter-label">Show</span>
-  <div class="slot-filters">
-    @for (option of libraryFilters; track option.id) {
-      <button
-        type="button"
-        class="chip"
-        [class.active]="libraryFilter() === option.id"
-        [attr.aria-pressed]="libraryFilter() === option.id"
-        (click)="setLibraryFilter(option.id)"
-      >
-        {{ option.label }}
-      </button>
-    }
-    @if (authorFilter(); as author) {
-      <button
-        type="button"
-        class="chip active"
-        [attr.aria-label]="'Clear author filter ' + author.name"
-        (click)="clearAuthor()"
-      >
-        By {{ author.name }}
-        <app-icon name="x" />
-      </button>
-    }
-  </div>
-  @if (showBackToPage()) {
-    <button type="button" class="link" (click)="backToLastPage()" [disabled]="loading()">
-      Back to page {{ lastPage() }}
-    </button>
-  }
-</div>
+</app-library-header>
 
 @if (targetsBusy()) {
-  <p class="hint">Checking which store skin each pack replaces…</p>
+  <p class="hint targets-note">Checking which store skin each pack replaces…</p>
 }
 
-@if (error(); as errorMessage) {
-  <div class="error-block" role="alert">
-    <p class="error">{{ errorMessage }}</p>
-    <button type="button" (click)="retry()" [disabled]="loading()">Retry</button>
-  </div>
-}
-@if (loading() && shownItems().length === 0) {
-  <div class="catalog-loader" role="status" aria-live="polite">
-    <span class="catalog-loader-spin" aria-hidden="true"></span>
-    <p>{{ isLibrary() ? libraryWait : gameBananaWait }}</p>
-  </div>
-} @else if (!loading() && shownItems().length === 0 && !error()) {
-  <div class="empty-state">
-    @if (libraryFilter() === 'disk') {
-      <p class="hint">Nothing on disk yet. Open All to download from GameBanana, or use Add zip above.</p>
-    } @else if (libraryFilter() === 'applied') {
-      <p class="hint">No skins in the current loadout</p>
-    } @else if (libraryFilter() === 'notApplied') {
-      <p class="hint">Every skin on disk is already applied</p>
-    } @else if (libraryFilter() === 'liked') {
-      <p class="hint">No liked skins yet. Heart a card to save it here.</p>
-    } @else {
-      <p class="hint">No skins found</p>
-    }
-  </div>
-}
-
-<div class="catalog-panel">
-  @if (catalogBusy(); as wait) {
-    <div class="catalog-loader overlay" role="status" aria-live="polite">
-      <span class="catalog-loader-spin" aria-hidden="true"></span>
-      <p>{{ wait }}</p>
-    </div>
-  }
+<app-library-results
+  [library]="this"
+  heading="Skins"
+  noun="skins"
+  singular="skin"
+  emptyText="No skins found"
+>
   <div class="grid" [class.is-loading]="catalogBusy()">
-  @for (item of shownItems(); track item.id) {
-    <article class="card" [class.is-applied]="isActive(item.id)" [class.is-downloading]="isDownloading(item.id) || applyActivity.isActive('skins', item.id)">
-      <div class="thumb" [class.is-nsfw-blur]="item.nsfw && !nsfw.show()">
-        @if (item.thumbnailUrl) {
-          <img
-            [src]="item.thumbnailUrl | thumbSrc"
-            [alt]="item.nsfw && !nsfw.show() ? 'NSFW thumbnail hidden' : item.name"
-            loading="lazy"
-            decoding="async"
-          />
-        } @else {
-          <div class="thumb-fallback"><app-icon name="swords" /></div>
+    @for (mod of shownItems(); track mod.id) {
+      <app-mod-card [library]="this" [mod]="mod" icon="swords">
+        @if (mod.category) {
+          <p class="legend">{{ mod.category }}</p>
         }
-        <div class="badge-row">
-          @if (isActive(item.id)) {
-            <span class="badge">Applied</span>
-          }
-          @if (isNew(item.id)) {
-            <span class="badge new">New</span>
-          }
-          @if (item.nsfw) {
-            <span class="badge nsfw">NSFW</span>
-          }
-          @if (isCrashTagged(item.id)) {
-            <span class="badge crash" [title]="crashNote(item.id) ?? 'Crashes'">Crashes</span>
-          }
-        </div>
-        @if (applyActivity.isActive('skins', item.id) || applyingId() === item.id || resettingId() === item.id) {
-          <div class="thumb-work" role="status">
-            <span class="catalog-loader-spin" aria-hidden="true"></span>
-            <p>{{ applyActivity.labelFor('skins', item.id, resettingId() === item.id ? 'reset' : 'apply') }}</p>
-          </div>
-        }
-      </div>
-      <div class="card-body">
-        <h3 [title]="item.name">{{ item.name }}</h3>
-        @if (item.category) {
-          <p class="legend">{{ item.category }}</p>
-        }
-        @if (skinTargetLine(item); as target) {
-          @if (canSearchSkinTarget(item)) {
+        @if (skinTargetLine(mod); as target) {
+          @if (canSearchSkinTarget(mod)) {
             <button
               type="button"
               class="skin-target"
-              [title]="'Search images for ' + item.skinTarget"
-              (click)="openSkinTargetImages(item, $event)"
+              [title]="'Search images for ' + mod.skinTarget"
+              (click)="openSkinTargetImages(mod, $event)"
             >
               {{ target }}
             </button>
@@ -180,8 +88,8 @@
             <p class="skin-target" [title]="target">{{ target }}</p>
           }
         }
-        @if (item.description) {
-          <p class="desc">{{ item.description }}</p>
+        @if (mod.description) {
+          <p class="desc">{{ mod.description }}</p>
         }
         <app-author-credit [item]="item" (profile)="openProfile($event)" (more)="moreFromAuthor($event)" />
         @if (isDownloading(item.id)) {
