@@ -1,0 +1,38 @@
+// Colors, sizes and fonts of the app.
+
+:root {
+  --bg: #1b2133;
+  --bg-panel: #141928;
+  --bg-field: #141928;
+  --bg-card: #262e45;
+  --bg-card-hover: #2b344e;
+  --bg-raised: #36415f;
+  --bg-raised-hover: #435074;
+  --border: rgba(190, 204, 255, 0.13);
+  --border-strong: rgba(190, 204, 255, 0.28);
+  --text: #f3f5fc;
+  --text-2: #c3cbe0;
+  --muted: #9ba6c4;
+  /* Color says what a button does: green applies, blue is Ranked / safe, red resets or deletes. */
+  --apply: #3ecf8a;
+  --safe: #82b1ff;
+  --warn: #ffc95c;
+  --danger: #ff9494;
+  --danger-fill: #c93a44;
+  --like: #ff8fab;
+  --on-accent: #10141f;
+  --accent: #4c8dff;
+  /* One accent per tab: the selected tab, the selected filter and Download. */
+  --accent-maps: #4c8dff;
+  --accent-music: #b57bf6;
+  --accent-skins: #ff9f5b;
+  --accent-stats: #5ee0c8;
+  --radius: 10px;
+  --radius-sm: 6px;
+  /* The slant of the Brawlhalla menus. Only on what is selected or applied. */
+  --slant: skewX(-12deg);
+  /* Ships with Windows 10 and 11, so nothing to download. */
+  --display: Bahnschrift, "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  color-scheme: dark;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
