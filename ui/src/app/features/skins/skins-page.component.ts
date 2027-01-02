@@ -1,240 +1,79 @@
-import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  HostListener,
-  OnDestroy,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-} from '@angular/core';
-import { ApplySelectedDialogComponent } from '../../core/catalog/apply-selected-dialog.component';
-import { AddModDialogComponent } from '../../core/catalog/add-mod-dialog.component';
-import { AuthorCreditComponent } from '../../core/catalog/author-credit.component';
-import { AuthorFilter, matchesAuthor } from '../../core/catalog/author-filter';
-import { AddModMode } from '../../core/catalog/gamebanana-id';
-import { ApplySelectedRow, applySelectedDone, applySelectedRows } from '../../core/catalog/apply-selected';
-import { LIBRARY_FILTERS, LibraryFilter, libraryFollowsLoadout, libraryIds, libraryStatusLabel, parseCatalogPage, pinLibraryCards, showBackToPage as catalogShowBackToPage } from '../../core/catalog/library-filter';
-import { NewDownloadsService } from '../../core/catalog/new-downloads.service';
-import { NsfwSettings } from '../../core/catalog/nsfw-settings';
-import { ThumbSrcPipe } from '../../core/catalog/thumb-src.pipe';
-import { scrollMainToTop } from '../../core/ui/scroll-main';
-import { BrowserService } from '../../core/browser/browser.service';
-import { formatBytes, confirmDeleteDownload } from '../../core/download/format-bytes';
-import { ApplyActivityService } from '../../core/apply/apply-activity.service';
-import { DownloadActivityService } from '../../core/download/download-activity.service';
-import { ApplyAttempt } from '../../core/ipc/contracts/apply.contracts';
-import {
-  CATALOG_SORTS,
-  CatalogItem,
-  CatalogPage,
-  CatalogSort,
-} from '../../core/ipc/contracts/catalog.contracts';
-import { DownloadResult, LocalDownloadList } from '../../core/ipc/contracts/download.contracts';
-import { FfdecTools } from '../../core/ipc/contracts/ffdec.contracts';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { JAVA_DOWNLOAD_URL } from '../../core/config/app-shell.constants';
 import { IPC_MESSAGE } from '../../core/ipc/ipc.constants';
-import { IpcEnvelope, IpcService } from '../../core/ipc/ipc.service';
-import { LoadoutService } from '../../core/loadout/loadout.service';
-import { LikesService } from '../../core/likes/likes.service';
-import { CrashesService } from '../../core/crashes/crashes.service';
-import { GAMEBANANA_WAIT, JAVA_DOWNLOAD_URL, LIBRARY_WAIT } from '../../core/ui/app-shell.constants';
-import { IconComponent } from '../../core/ui/icon.component';
-import { NoticeService } from '../../core/ui/notice.service';
+import { IpcEnvelope } from '../../core/ipc/ipc.service';
+import { FfdecTools } from '../../models/apply.model';
+import { CatalogItem } from '../../models/catalog.model';
+import { AuthorCreditComponent } from '../../shared/components/author-credit/author-credit.component';
+import { LibraryHeaderComponent } from '../../shared/components/library-header/library-header.component';
+import { LibraryResultsComponent } from '../../shared/components/library-results/library-results.component';
+import { ModCardComponent } from '../../shared/components/mod-card/mod-card.component';
+import { ModDetailsComponent } from '../../shared/components/mod-details/mod-details.component';
+import { ModLinesComponent } from '../../shared/components/mod-lines/mod-lines.component';
+import { LibraryPage } from '../../shared/library/library-page';
 import { SKIN_LEGENDS } from './skin-legends';
 
+/** Skins. Its own part: the legend filter, the store skin each pack needs, and Java for FFDec. */
 @Component({
   selector: 'app-skins-page',
   standalone: true,
-  imports: [DecimalPipe, IconComponent, ThumbSrcPipe, ApplySelectedDialogComponent, AddModDialogComponent, AuthorCreditComponent],
+  imports: [LibraryHeaderComponent, LibraryResultsComponent, ModCardComponent, ModDetailsComponent, ModLinesComponent, AuthorCreditComponent],
   templateUrl: './skins-page.component.html',
-  styleUrl: './skins-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SkinsPageComponent implements OnDestroy {
-  private readonly ipc = inject(IpcService);
-  private readonly browser = inject(BrowserService);
-  private readonly loadout = inject(LoadoutService);
-  private readonly likes = inject(LikesService);
-  private readonly crashes = inject(CrashesService);
-  readonly nsfw = inject(NsfwSettings);
-  readonly downloadActivity = inject(DownloadActivityService);
-  readonly applyActivity = inject(ApplyActivityService);
-  private readonly notice = inject(NoticeService);
-  readonly newDownloads = inject(NewDownloadsService);
-  private searchTimer: ReturnType<typeof setTimeout> | undefined;
-  private loadToken = 0;
-
-  readonly sorts = CATALOG_SORTS;
-  readonly libraryFilters = LIBRARY_FILTERS;
-  readonly libraryStatusLabel = libraryStatusLabel;
-  readonly libraryFilter = signal<LibraryFilter>('disk');
-  readonly authorFilter = signal<AuthorFilter | null>(null);
+export class SkinsPageComponent extends LibraryPage {
   readonly skinLegends = SKIN_LEGENDS;
   readonly legendId = signal(0);
-  readonly queryInput = signal('');
-  readonly query = signal('');
-  readonly sort = signal<CatalogSort>('newest');
-  readonly items = signal<CatalogItem[]>([]);
-  readonly loading = signal(false);
   readonly targetsBusy = signal(false);
-  readonly error = signal<string | null>(null);
-  readonly page = signal(1);
-  readonly lastPage = signal(1);
-  readonly totalPages = signal(1);
-  readonly totalCount = signal(0);
-  readonly downloadingIds = signal<ReadonlySet<number>>(new Set());
-  readonly deletingId = signal<number | null>(null);
-  readonly importing = signal(false);
-  readonly cardNote = signal<Record<number, string>>({});
-  readonly folders = signal<Record<number, string>>({});
-  private readonly downloadedAt = signal<Record<number, string>>({});
-  private readonly sizeBytes = signal<Record<number, number>>({});
-  readonly infoItem = signal<CatalogItem | null>(null);
-  readonly applySelectedOpen = signal(false);
-  readonly applySelectedRows = signal<ApplySelectedRow[]>([]);
-  readonly applySelectedStatus = signal<string | null>(null);
-  readonly applySelectedRunning = signal(false);
-  readonly addOpen = signal(false);
-  readonly addMode = signal<AddModMode>('zip');
   readonly tools = signal<FfdecTools | null>(null);
   readonly toolsLoading = signal(false);
   readonly pickingTools = signal(false);
-  readonly applyingId = signal<number | null>(null);
-  readonly resettingId = signal<number | null>(null);
-  readonly gameBananaWait = GAMEBANANA_WAIT;
-  readonly libraryWait = LIBRARY_WAIT;
+  private targetsById = new Map<number, { skinTarget: string | null; description: string | null }>();
   private readonly stopSkinTargets: () => void;
-  readonly isBusy = computed(
-    () =>
-      this.deletingId() !== null ||
-      this.importing() ||
-      this.pickingTools() ||
-      this.toolsLoading() ||
-      this.applyingId() !== null ||
-      this.resettingId() !== null ||
-      this.applySelectedRunning() ||
-      this.loadout.busy(),
-  );
-  readonly catalogBusy = computed(() => {
-    if (this.loading() && this.shownItems().length > 0 && !this.isLibrary()) {
-      return this.gameBananaWait;
-    }
-    return null;
-  });
-  readonly isLibrary = computed(() => this.libraryFilter() !== 'all');
-  readonly diskCount = computed(() => Object.keys(this.folders()).length);
-  readonly showBackToPage = computed(() =>
-    catalogShowBackToPage(this.lastPage(), this.page(), this.isLibrary()),
-  );
-  readonly shownItems = computed(() => {
-    let list = this.items();
-    if (!this.isLibrary() && !this.nsfw.show()) {
-      list = list.filter((item) => !item.nsfw);
-    }
-    const author = this.authorFilter();
-    if (author) {
-      list = list.filter((item) => matchesAuthor(item, author));
-    }
-    if (!this.isLibrary()) {
-      return pinLibraryCards(list, this.likes.skinIds(), (id) => this.isNew(id));
-    }
-    const query = this.queryInput().trim().toLowerCase();
-    if (query) {
-      list = list.filter((item) => item.name.toLowerCase().includes(query));
-    }
-    const legendId = this.legendId();
-    if (legendId !== 0) {
-      const legend = this.skinLegends.find((row) => row.id === legendId);
-      if (legend) {
-        list = list.filter((item) => item.category === legend.label);
-      }
-    }
-    return pinLibraryCards(list, this.likes.skinIds(), (id) => this.isNew(id));
-  });
 
   constructor() {
+    super({
+      kind: 'skins',
+      catalogMessage: IPC_MESSAGE.CATALOG_SKINS,
+      downloadMessage: IPC_MESSAGE.SKIN_DOWNLOAD,
+      applyMessage: IPC_MESSAGE.SKIN_APPLY,
+      resetMessage: IPC_MESSAGE.SKIN_RESET,
+      loadError: 'Could not load skins.',
+      downloadedNote: 'Downloaded. Apply writes sprites into the game SWFs.',
+    });
     this.stopSkinTargets = this.ipc.on(IPC_MESSAGE.CATALOG_SKIN_TARGETS, (msg) =>
       this.applySkinTargets(msg),
     );
-    this.loadLocal();
     this.loadTools();
-    effect(() => {
-      this.downloadActivity.inventoryEpoch();
-      untracked(() => this.loadLocal());
-    });
   }
 
-  ngOnDestroy(): void {
+  override ngOnDestroy(): void {
     this.stopSkinTargets();
-    if (this.searchTimer !== undefined) {
-      clearTimeout(this.searchTimer);
-    }
+    super.ngOnDestroy();
   }
 
-  isDownloading(id: number): boolean {
-    return this.downloadingIds().has(id);
+  /** Unlike maps and sounds: an applied skin without its files can be downloaded again. */
+  override isDownloaded(modId: number): boolean {
+    return this.downloadedIds().has(modId);
   }
 
-  isDownloaded(id: number): boolean {
-    return this.folders()[id] !== undefined;
-  }
-
-  isNew(id: number): boolean {
-    return this.newDownloads.isNew('skins', id, this.downloadedAt()[id]);
-  }
-
-  isLiked(id: number): boolean {
-    return this.likes.has('skins', id);
-  }
-
-  toggleLike(item: CatalogItem, event: Event): void {
-    event.stopPropagation();
-    const reload = this.libraryFilter() === 'liked';
-    this.likes.toggle('skins', item).then(() => {
-      if (reload) {
-        this.loadLibrary();
-      }
-    });
-  }
-
-  isCrashTagged(id: number): boolean {
-    return this.crashes.has('skins', id);
-  }
-
-  crashNote(id: number): string | null {
-    return this.crashes.note('skins', id);
-  }
-
-  toggleCrash(item: CatalogItem, event: Event): void {
-    event.stopPropagation();
-    if (this.crashes.has('skins', item.id)) {
-      void this.crashes.toggle('skins', item.id);
+  onLegendFilter(event: Event): void {
+    const id = Number((event.target as HTMLSelectElement).value);
+    if (!Number.isFinite(id)) {
       return;
     }
-    const note = this.crashes.askNote();
-    if (note === undefined) {
+    this.setLegendFilter(id);
+  }
+
+  setLegendFilter(id: number): void {
+    if (this.legendId() === id) {
       return;
     }
-    void this.crashes.toggle('skins', item.id, note);
-  }
-
-  isActive(id: number): boolean {
-    return this.loadout.activeSkinIds().has(id);
-  }
-
-  downloadLabel(id: number): string {
-    const percent = this.downloadActivity.percentFor('skins', id);
-    return percent === null ? 'Downloading…' : `Downloading ${percent}%…`;
-  }
-
-  diskSize(id: number): string | null {
-    const bytes = this.sizeBytes()[id];
-    if (bytes === undefined || bytes <= 0) {
-      return null;
+    this.legendId.set(id);
+    if (this.isLibrary()) {
+      return;
     }
-    return formatBytes(bytes);
+    this.load(1);
   }
 
   skinTargetLine(item: CatalogItem): string | null {
@@ -262,6 +101,50 @@ export class SkinsPageComponent implements OnDestroy {
     this.browser.openSkinImages(target);
   }
 
+  pickJava(): void {
+    this.pickTools('java');
+  }
+
+  retryTools(): void {
+    this.loadTools();
+  }
+
+  openJavaDownload(): void {
+    this.browser.open(JAVA_DOWNLOAD_URL);
+  }
+
+  protected override hasOtherWork(): boolean {
+    return this.pickingTools() || this.toolsLoading();
+  }
+
+  protected override filterItems(list: CatalogItem[]): CatalogItem[] {
+    const legend = this.isLibrary() && this.skinLegends.find((row) => row.id === this.legendId());
+    return legend ? list.filter((item) => item.category === legend.label) : list;
+  }
+
+  protected override catalogFilter(): Record<string, unknown> {
+    return { categoryId: this.legendId() };
+  }
+
+  protected override onLoadStart(): void {
+    this.targetsBusy.set(!this.isLibrary());
+  }
+
+  protected override onCatalogFailed(): void {
+    this.targetsBusy.set(false);
+  }
+
+  protected override prepareItems(list: CatalogItem[]): CatalogItem[] {
+    if (this.isLibrary()) {
+      return list;
+    }
+    if (list.length === 0) {
+      this.targetsBusy.set(false);
+    }
+    // The targets push can arrive before this reply when the host already had them.
+    return this.withTargets(list);
+  }
+
   private applySkinTargets(msg: IpcEnvelope): void {
     const data = msg.payload as
       | { items?: { id: number; skinTarget?: string | null; description?: string | null }[] }
@@ -272,36 +155,14 @@ export class SkinsPageComponent implements OnDestroy {
       return;
     }
 
-    const byId = new Map(
+    this.targetsById = new Map(
       rows.map((row) => [
         row.id,
         { skinTarget: row.skinTarget ?? null, description: row.description ?? null },
       ]),
     );
-    this.items.update((list) =>
-      list.map((item) => {
-        const extra = byId.get(item.id);
-        return extra
-          ? { ...item, skinTarget: extra.skinTarget, description: extra.description ?? item.description }
-          : item;
-      }),
-    );
+    this.items.update((list) => this.withTargets(list));
     this.targetsBusy.set(false);
-  }
-
-  onQueryInput(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.queryInput.set(input.value);
-    if (this.isLibrary()) {
-      return;
-    }
-    if (this.searchTimer !== undefined) {
-      clearTimeout(this.searchTimer);
-    }
-    this.searchTimer = setTimeout(() => {
-      this.query.set(this.queryInput().trim());
-      this.load(1);
-    }, 350);
   }
 
   onSort(event: Event): void {

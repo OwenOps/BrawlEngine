@@ -1,86 +1,52 @@
-<header class="page-head">
-  <div class="head-row">
-    <h1>Skins</h1>
-    @if (isLibrary()) {
-      <p class="count">{{ shownItems().length }} {{ libraryStatusLabel(libraryFilter()) }}</p>
-    } @else if (totalCount() > 0) {
-      <p class="count">{{ totalCount() | number }} skins</p>
-    }
-    <div class="head-actions">
-      <button type="button" (click)="openDownloadsFolder()">
-        Open Skins folder
-      </button>
-      <button type="button" (click)="openAddZip()" [disabled]="isBusy()">
-        Add zip…
-      </button>
-      <button type="button" (click)="openAddUrl()" [disabled]="isBusy()">
-        Add from URL…
-      </button>
-      <button
-        type="button"
-        (click)="openApplySelected()"
-        [disabled]="diskCount() === 0 || isBusy()"
-      >
-        Apply selected…
-      </button>
-    </div>
-  </div>
-  <p class="hint">
-    Legend skins from GameBanana. Applying uses Java on this PC and the JPEXS library, which downloads by itself.
-    A card says Needs … when the skin replaces one you must own.
-  </p>
-</header>
-
-@if (toolsLoading()) {
-  <div class="tools-banner" role="status">
-    <p class="tools-banner-title">Setting up skin tools…</p>
-    <p class="hint">Downloading the JPEXS library. Java stays on this PC.</p>
-  </div>
-} @else {
-  @if (tools(); as toolsStatus) {
-    @if (!toolsStatus.ready) {
-      <div class="tools-banner" role="status">
-        <p class="tools-banner-title">Skins need Java</p>
-        <p class="hint">
-          Maps and audio still work without it. Install a JRE (11 or newer), or choose java.exe.
-          The rest downloads by itself.
-        </p>
-        @if (toolsStatus.error; as detail) {
-          <p class="hint">{{ detail }}</p>
-        }
-        <div class="sheet-actions">
-          <button type="button" class="primary" (click)="openJavaDownload()">Get Java</button>
-          @if (!toolsStatus.javaPath) {
-            <button type="button" (click)="pickJava()" [disabled]="pickingTools()">
-              Choose java.exe
-            </button>
-          }
-          <button type="button" (click)="retryTools()" [disabled]="toolsLoading() || pickingTools()">
-            Retry
-          </button>
-        </div>
-      </div>
-    }
+@if (popup()) {
+  @if (tools()?.ready === false) {
+    <p class="hint">Skins need Java. Set it up in the Skins tab of BrawlEngine.</p>
   }
-}
-
-<div class="catalog-tools">
-  <input
-    type="search"
-    aria-label="Search skins"
-    placeholder="Search skins"
-    [value]="queryInput()"
-    (input)="onQueryInput($event)"
-  />
-  <label>
-    Sort
-    <select [value]="sort()" (change)="onSort($event)" [disabled]="loading() || isLibrary()">
-      @for (option of sorts; track option.id) {
-        <option [value]="option.id">{{ option.label }}</option>
+  <app-mod-lines [library]="this" heading="Skins" noun="skins" singular="skin" icon="swords" />
+} @else {
+<app-library-header
+  [library]="this"
+  heading="Skins"
+  noun="skins"
+>
+  <p class="hint" headHint>
+    Legend skins from GameBanana. When a card says Needs, you must own that store skin to see the mod.
+  </p>
+  <ng-container banner>
+    @if (toolsLoading()) {
+      <div class="tools-banner" role="status">
+        <p class="tools-banner-title">Setting up skin tools…</p>
+        <p class="hint">Downloading the JPEXS library. Java stays on this PC.</p>
+      </div>
+    } @else {
+      @if (tools(); as toolsStatus) {
+        @if (!toolsStatus.ready) {
+          <div class="tools-banner" role="status">
+            <p class="tools-banner-title">Skins need Java</p>
+            <p class="hint">
+              Maps and audio still work without it. Install a JRE (11 or newer), or choose java.exe.
+              The rest downloads by itself.
+            </p>
+            @if (toolsStatus.error; as detail) {
+              <p class="hint">{{ detail }}</p>
+            }
+            <div class="sheet-actions">
+              <button type="button" class="primary" (click)="openJavaDownload()">Get Java</button>
+              @if (!toolsStatus.javaPath) {
+                <button type="button" (click)="pickJava()" [disabled]="pickingTools()">
+                  Choose java.exe
+                </button>
+              }
+              <button type="button" (click)="retryTools()" [disabled]="toolsLoading() || pickingTools()">
+                Retry
+              </button>
+            </div>
+          </div>
+        }
       }
-    </select>
-  </label>
-  <label>
+    }
+  </ng-container>
+  <label filter>
     Legend
     <select [value]="legendId()" (change)="onLegendFilter($event)" [disabled]="loading()">
       <option [value]="0">All</option>
@@ -89,14 +55,6 @@
       }
     </select>
   </label>
-  @if (!isLibrary()) {
-    <label class="nsfw-toggle">
-      <input type="checkbox" [checked]="nsfw.show()" (change)="nsfw.setFromCheckbox($event)" />
-      Show NSFW
-    </label>
-  }
-</div>
-
 <div class="filter-bar">
   <span class="filter-label">Show</span>
   <div class="slot-filters">
